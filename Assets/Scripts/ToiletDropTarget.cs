@@ -44,13 +44,11 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
                 // 2. Tandai bilik terisi
                 isOccupied = true;
 
-                // --- FIX TAMBAHAN DI SINI ---
                 // Hapus NPC dari data antrean QueueManager & pemicu pergeseran antrean
                 if (QueueManager.Instance != null)
                 {
                     QueueManager.Instance.RemoveNPC(npc);
                 }
-                // ----------------------------
 
                 // 3. Ganti visual bilik ke Pintu Tertutup
                 if (stallImage != null && closedDoorSprite != null)
@@ -64,6 +62,15 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
                 {
                     dragHandler.enabled = false;
                 }
+
+                // --- INTEGRASI NPCPatience ---
+                // Matikan timer kesabaran karena NPC sudah berhasil dilayani
+                NPCPatience kesabaran = npc.GetComponent<NPCPatience>();
+                if (kesabaran != null)
+                {
+                    kesabaran.SuksesMasukToilet();
+                }
+                // -----------------------------
 
                 // 5. Sembunyikan visual NPC
                 CanvasGroup canvasGroup = npc.GetComponent<CanvasGroup>();
@@ -99,6 +106,9 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             {
                 dragHandler.enabled = true;
             }
+            
+            // Opsional: Jika NPC keluar dari toilet dan butuh di-drag lagi, 
+            // kamu mungkin perlu me-reset status kesabarannya di sini.
         }
     }
 }
