@@ -17,10 +17,12 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         parentCanvas = GetComponentInParent<Canvas>();
     }
 
-   public void OnBeginDrag(PointerEventData eventData)
+    public void OnBeginDrag(PointerEventData eventData)
     {
         // Jika script dimatikan dari luar, hentikan proses drag
         if (!enabled) return;
+
+        GetComponent<NPCMovement>().isBeingDragged = true;
 
         originalPosition = rectTransform.position;
         originalParent = transform.parent;
@@ -40,6 +42,8 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         // Kembalikan blok raycast dan transparansi
         canvasGroup.blocksRaycasts = true;
         canvasGroup.alpha = 1.0f;
+
+        GetComponent<NPCMovement>().isBeingDragged = false;
 
         // Jika tidak di-drop di atas bilik toilet yang valid, kembalikan ke antrean
         if (transform.parent == originalParent)

@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 public class ToiletDropTarget : MonoBehaviour, IDropHandler
 {
     [Header("UI & Visual Settings")]
-    [SerializeField] private Image stallImage; 
+    [SerializeField] private Image stallImage;
     [SerializeField] private Sprite openDoorSprite;   // Masukkan Sprite Pintu Terbuka
     [SerializeField] private Sprite closedDoorSprite; // Masukkan Sprite Pintu Tertutup
 
@@ -23,7 +23,6 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
 
     private void Start()
     {
-        // FIX: Pastikan visual awal langsung menggunakan Open Door Sprite
         if (stallImage != null && openDoorSprite != null)
         {
             stallImage.sprite = openDoorSprite;
@@ -44,6 +43,14 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
 
                 // 2. Tandai bilik terisi
                 isOccupied = true;
+
+                // --- FIX TAMBAHAN DI SINI ---
+                // Hapus NPC dari data antrean QueueManager & pemicu pergeseran antrean
+                if (QueueManager.Instance != null)
+                {
+                    QueueManager.Instance.RemoveNPC(npc);
+                }
+                // ----------------------------
 
                 // 3. Ganti visual bilik ke Pintu Tertutup
                 if (stallImage != null && closedDoorSprite != null)
