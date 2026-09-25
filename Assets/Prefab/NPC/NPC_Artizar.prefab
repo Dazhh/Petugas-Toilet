@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2884635848170904432}
   - component: {fileID: 841332558434355103}
+  - component: {fileID: 7763616707357447197}
   - component: {fileID: 8363839355990260437}
   - component: {fileID: 5722269559963479061}
   - component: {fileID: 2904549797456732904}
@@ -48,6 +49,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4792764552297201721}
   m_CullTransparentMesh: 1
+--- !u!114 &7763616707357447197
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4792764552297201721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b5c1704ad1e08408fee485cfc01d3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArtizarData
+  npcName: Artizar
+  poopDuration: 3
 --- !u!114 &8363839355990260437
 MonoBehaviour:
   m_ObjectHideFlags: 0
