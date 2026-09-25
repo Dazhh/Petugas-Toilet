@@ -10,11 +10,19 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     private Transform originalParent;
     private Canvas parentCanvas;
 
+    // Referensi komponen tambahan
+    private NPCPatience patienceScript;
+    private NPCMovement movementScript;
+
     private void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
         canvasGroup = GetComponent<CanvasGroup>();
         parentCanvas = GetComponentInParent<Canvas>();
+        
+        // Mengambil komponen saat inisialisasi
+        patienceScript = GetComponent<NPCPatience>();
+        movementScript = GetComponent<NPCMovement>();
     }
 
     public void OnBeginDrag(PointerEventData eventData)
@@ -22,7 +30,10 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         // Jika script dimatikan dari luar, hentikan proses drag
         if (!enabled) return;
 
-        GetComponent<NPCMovement>().isBeingDragged = true;
+        if (movementScript != null) movementScript.isBeingDragged = true;
+        
+        // Hentikan timer kesabaran saat mulai ditarik
+        if (patienceScript != null) patienceScript.SetStatusDrag(true);
 
         originalPosition = rectTransform.position;
         originalParent = transform.parent;
@@ -43,7 +54,10 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         canvasGroup.blocksRaycasts = true;
         canvasGroup.alpha = 1.0f;
 
-        GetComponent<NPCMovement>().isBeingDragged = false;
+        if (movementScript != null) movementScript.isBeingDragged = false;
+        
+        // Lanjutkan timer kesabaran setelah dilepas
+        if (patienceScript != null) patienceScript.SetStatusDrag(false);
 
         // Jika tidak di-drop di atas bilik toilet yang valid, kembalikan ke antrean
         if (transform.parent == originalParent)
