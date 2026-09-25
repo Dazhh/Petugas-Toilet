@@ -6,9 +6,12 @@ public class QueueManager : MonoBehaviour
     public static QueueManager Instance;
 
     [Header("Setup Container & Spawn")]
-    public Transform dynamicNPCContainer; // Masukkan DynamicNPCContainer ke slot ini!
+    public Transform dynamicNPCContainer;
     public Transform spawnPoint;
-    public GameObject npcPrefab;
+
+    // GANTI: Dari GameObject biasa jadi List/Array Prefab NPC
+    [Header("Daftar Prefab NPC")]
+    public List<GameObject> npcPrefabs = new List<GameObject>();
 
     [Header("Setup Antrean")]
     public List<RectTransform> queueSlots = new List<RectTransform>();
@@ -30,7 +33,12 @@ public class QueueManager : MonoBehaviour
 
     public void SpawnNPC()
     {
-        if (npcPrefab == null || spawnPoint == null || queueSlots == null || queueSlots.Count == 0) return;
+        // Validasi: Cek apakah daftar npcPrefabs kosong atau tidak
+        if (npcPrefabs == null || npcPrefabs.Count == 0 || spawnPoint == null || queueSlots == null || queueSlots.Count == 0)
+        {
+            Debug.LogWarning("Setup QueueManager belum lengkap! Cek Inspector.");
+            return;
+        }
 
         if (activeNPCs.Count >= queueSlots.Count)
         {
@@ -38,14 +46,18 @@ public class QueueManager : MonoBehaviour
             return;
         }
 
-        // 1. Spawn NPC sebagai anak dari DynamicNPCContainer
-        Transform parentTarget = dynamicNPCContainer != null ? dynamicNPCContainer : transform;
-        GameObject newNPC = Instantiate(npcPrefab, spawnPoint.position, Quaternion.identity, parentTarget);
+        // 1. Pilih 1 Prefab NPC secara acak dari daftar (Random Spawn)
+        int randomIndex = Random.Range(0, npcPrefabs.Count);
+        GameObject selectedPrefab = npcPrefabs[randomIndex];
 
-        // 2. Paksa jadi urutan paling bawah di bawah container (Render Paling Depan)
+        // 2. Spawn NPC pilihan acak ke dalam DynamicNPCContainer
+        Transform parentTarget = dynamicNPCContainer != null ? dynamicNPCContainer : transform;
+        GameObject newNPC = Instantiate(selectedPrefab, spawnPoint.position, Quaternion.identity, parentTarget);
+
+        // 3. Paksa jadi anak paling bawah di Hierarchy agar dirender PALING DEPAN
         newNPC.transform.SetAsLastSibling();
 
-        // 3. Reset Skala & Posisi Z Lokal tepat ke 0
+        // 4. Reset Skala & Posisi Z Lokal tepat ke 0
         newNPC.transform.localScale = Vector3.one;
         RectTransform npcRect = newNPC.GetComponent<RectTransform>();
         if (npcRect != null)
@@ -53,7 +65,7 @@ public class QueueManager : MonoBehaviour
             npcRect.anchoredPosition3D = new Vector3(npcRect.anchoredPosition.x, npcRect.anchoredPosition.y, 0f);
         }
 
-        // 4. Pastikan Alpha CanvasGroup = 1 (Tampak)
+        // 5. Pastikan Alpha CanvasGroup = 1 (Tampak)
         CanvasGroup canvasGroup = newNPC.GetComponent<CanvasGroup>();
         if (canvasGroup != null)
         {
@@ -84,13 +96,8 @@ public class QueueManager : MonoBehaviour
     {
         if (activeNPCs.Contains(npc))
         {
-            // 1. Hapus NPC yang masuk toilet dari list aktif
             activeNPCs.Remove(npc);
-
-            // 2. Panggil update posisi agar NPC index ke-1 maju ke slot 0, index ke-2 maju ke slot 1, dst.
             UpdateQueuePositions();
-
-            Debug.Log($"NPC dihapus dari antrean. Sisa antrean: {activeNPCs.Count}");
         }
     }
 }
