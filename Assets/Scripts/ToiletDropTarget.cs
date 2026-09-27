@@ -7,9 +7,14 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
 {
     [Header("UI & Visual Settings")]
     [SerializeField] private Image stallImage;
-    [SerializeField] private Sprite openDoorSprite;
-    [SerializeField] private Sprite closedDoorSprite;
+    [SerializeField] private Sprite openDoorSprite;   // Sprite Pintu Terbuka (Bersih)
+    [SerializeField] private Sprite closedDoorSprite; // Sprite Pintu Tertutup
+    [SerializeField] private Sprite dirtyStallSprite; // Sprite Toilet Kotor/Mampet
     [SerializeField] private Slider timerSlider;
+
+    [Header("Toilet Health (Persentase)")]
+    [SerializeField] private float maxToiletHealth = 100f; // Total Health 100%
+    [SerializeField] private float currentToiletHealth = 100f;
 
     [Header("State Status")]
     [SerializeField] private bool isOccupied = false;
@@ -23,6 +28,8 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
 
     private void Start()
     {
+        currentToiletHealth = maxToiletHealth;
+
         if (stallImage != null && openDoorSprite != null)
         {
             stallImage.sprite = openDoorSprite;
@@ -42,7 +49,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
 
         if (isDirty)
         {
-            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Kotor! Harus dibersihkan dulu.");
+            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Kotor/Mampet! Harus dibersihkan dulu.");
             return;
         }
 
@@ -83,7 +90,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             dragHandler.enabled = false;
         }
 
-        // 9. INTEGRASI NPCPatience (Matikan timer kesabaran karena sukses masuk toilet)
+        // 9. INTEGRASI NPCPatience
         NPCPatience kesabaran = npc.GetComponent<NPCPatience>();
         if (kesabaran != null)
         {
@@ -130,33 +137,71 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             timerSlider.gameObject.SetActive(false);
         }
 
-        // Reset status
-        isOccupied = false;
-        isDirty = false; // Set ke true kalau mekanik pembersih toilet sudah aktif
+        // 1. Tambah Koin & Ambil Nilai Damage Kotor NPC
+        int coinsPaid = 1;
+        float damageToToilet = 50f; // Fallback jika tidak ada ArtizarData
 
-        // Ubah sprite ke pintu terbuka
-        if (stallImage != null && openDoorSprite != null)
+        if (npc != null)
         {
-            stallImage.sprite = openDoorSprite;
+            ArtizarData artizarData = npc.GetComponent<ArtizarData>();
+            if (artizarData != null)
+            {
+                coinsPaid = artizarData.coinsPaid;
+                damageToToilet = artizarData.dirtDamage;
+            }
         }
 
-        // Hapus NPC dari scene
+        if (CoinManager.Instance != null)
+        {
+            CoinManager.Instance.AddCoins(coinsPaid);
+        }
+
+        // 2. Potong Health/Persentase Toilet
+        currentToiletHealth -= damageToToilet;
+        if (currentToiletHealth < 0) currentToiletHealth = 0;
+
+        Debug.Log($"Bilik {gameObject.name} menerima damage kotor {damageToToilet}%. Sisa Health Toilet: {currentToiletHealth}%");
+
+        // 3. Reset Status Occupied
+        isOccupied = false;
+
+        // 4. Hapus NPC dari scene
         Destroy(npc);
 
-        Debug.Log($"Bilik {gameObject.name} Selesai Digunakan!");
+        // 5. Cek Apakah Toilet Sudah Rusak/Kotor (Health <= 0)
+        if (currentToiletHealth <= 0)
+        {
+            isDirty = true;
+
+            if (stallImage != null && dirtyStallSprite != null)
+            {
+                stallImage.sprite = dirtyStallSprite; // Berubah ke gambar kotor
+            }
+
+            Debug.LogWarning($"Bilik {gameObject.name} MAMPET/KOTOR! (Health 0%)");
+        }
+        else
+        {
+            // Jika masih ada sisa health %, pintu terbuka lagi
+            if (stallImage != null && openDoorSprite != null)
+            {
+                stallImage.sprite = openDoorSprite;
+            }
+        }
     }
 
-    // Fungsi untuk bersihin toilet kotor nantinya
+    // Fungsi untuk bersihin toilet kotor
     public void CleanStall()
     {
         isDirty = false;
         isOccupied = false;
+        currentToiletHealth = maxToiletHealth; // Reset kembali ke 100%
 
         if (stallImage != null && openDoorSprite != null)
         {
             stallImage.sprite = openDoorSprite;
         }
 
-        Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan!");
+        Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan! Health kembali ke {currentToiletHealth}%");
     }
 }
