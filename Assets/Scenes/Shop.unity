@@ -555,6 +555,7 @@ GameObject:
   m_Component:
   - component: {fileID: 537568697}
   - component: {fileID: 537568696}
+  - component: {fileID: 537568698}
   m_Layer: 0
   m_Name: ShopManager
   m_TagString: Untagged
@@ -574,7 +575,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c73a5a15ba909b49a3e087123fa3f57, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopSceneUI
-  coinText: {fileID: 0}
+  hargaPompa: 30
+  hargaPel: 30
   buyPompaButton: {fileID: 559682012}
   buyPelButton: {fileID: 1347564521}
 --- !u!4 &537568697
@@ -592,6 +594,19 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &537568698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 537568695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfbeca21c30129f47a96edd5ed3fd8de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CoinManager
+  coinText: {fileID: 1942937332}
 --- !u!1 &559682008
 GameObject:
   m_ObjectHideFlags: 0
@@ -712,19 +727,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 559682010}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 537568696}
-        m_TargetAssemblyTypeName: ShopSceneUI, Assembly-CSharp
-        m_MethodName: OnBuyPompaClicked
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!1 &646465904
 GameObject:
   m_ObjectHideFlags: 0
@@ -1080,19 +1083,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1347564522}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 537568696}
-        m_TargetAssemblyTypeName: ShopSceneUI, Assembly-CSharp
-        m_MethodName: OnBuyPelClicked
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+      m_Calls: []
 --- !u!114 &1347564522
 MonoBehaviour:
   m_ObjectHideFlags: 0

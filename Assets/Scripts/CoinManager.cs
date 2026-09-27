@@ -9,7 +9,7 @@ public class CoinManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI coinText; // Ganti ke 'Text' jika tidak pakai TMP
 
     [Header("Coin Data")]
-    private int currentCoins = 0;
+    private int currentCoins = 100;
 
     private void Awake()
     {
@@ -23,6 +23,22 @@ public class CoinManager : MonoBehaviour
         }
     }
 
+public bool DeductCoins(int amount)
+    {
+        // Cek apakah koin cukup
+        if (currentCoins >= amount)
+        {
+            currentCoins -= amount;
+            UpdateCoinUI();
+            Debug.Log($"Koin berkurang {amount}! Sisa Koin: {currentCoins}");
+            return true; // Transaksi berhasil
+        }
+        else
+        {
+            Debug.LogWarning($"Koin tidak cukup! Butuh: {amount}, Koin saat ini: {currentCoins}");
+            return false; // Transaksi gagal
+        }
+    }
     private void Start()
     {
         UpdateCoinUI();
