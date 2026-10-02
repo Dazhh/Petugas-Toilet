@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
-public class ToiletDropTarget : MonoBehaviour, IDropHandler
+public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandler
 {
     [Header("UI & Visual Settings")]
     [SerializeField] private Image stallImage;
@@ -13,12 +13,16 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
     [SerializeField] private Slider timerSlider;
 
     [Header("Toilet Health (Persentase)")]
-    [SerializeField] private float maxToiletHealth = 100f; // Total Health 100%
+    [SerializeField] private float maxToiletHealth = 100f; 
     [SerializeField] private float currentToiletHealth = 100f;
 
     [Header("State Status")]
     [SerializeField] private bool isOccupied = false;
     [SerializeField] private bool isDirty = false;
+
+    [Header("Sistem Perbaikan (Klik 5 Kali)")]
+    [SerializeField] private int maxClicksToClean = 5;
+    private int currentClickCount = 0;
 
     private void Awake()
     {
@@ -36,27 +40,27 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
         }
     }
 
+    // --- 1. PROSES DROP NPC ---
     public void OnDrop(PointerEventData eventData)
     {
         if (eventData.pointerDrag == null) return;
 
-        // 1. Cek validasi kondisi toilet
+        // Validasi kondisi toilet
         if (isOccupied)
         {
-            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Masih Terisi (Occupied)!");
+            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Masih Terisi!");
             return;
         }
 
         if (isDirty)
         {
-            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Kotor/Mampet! Harus dibersihkan dulu.");
+            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Kotor/Mampet! Klik 5 kali untuk membersihkan.");
             return;
         }
 
-        // 2. Ambil referensi NPC
         GameObject npc = eventData.pointerDrag;
 
-        // 3. Ambil data durasi dari ArtizarData (jika ada)
+        // Ambil data durasi dari ArtizarData jika ada
         float duration = 5f;
         ArtizarData artizarData = npc.GetComponent<ArtizarData>();
         if (artizarData != null)
@@ -64,40 +68,39 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             duration = artizarData.poopDuration;
         }
 
-        // 4. Pindahkan parent NPC ke bilik ini
+        // Pindahkan parent NPC ke bilik
         npc.transform.SetParent(transform);
         npc.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
 
-        // 5. Tandai bilik terisi (isOccupied)
         isOccupied = true;
 
-        // 6. Hapus NPC dari data antrean QueueManager agar NPC di belakangnya maju
+        // Hapus NPC dari antrean via QueueManager (menggunakan fungsi RemoveNPC milikmu)
         if (QueueManager.Instance != null)
         {
             QueueManager.Instance.RemoveNPC(npc);
         }
 
-        // 7. Ganti visual bilik ke Pintu Tertutup
+        // Visual pintu tertutup
         if (stallImage != null && closedDoorSprite != null)
         {
             stallImage.sprite = closedDoorSprite;
         }
 
-        // 8. Kunci drag handler NPC
+        // Kunci drag handler NPC
         NPCDragHandler dragHandler = npc.GetComponent<NPCDragHandler>();
         if (dragHandler != null)
         {
             dragHandler.enabled = false;
         }
 
-        // 9. INTEGRASI NPCPatience
+        // Integrasi NPCPatience
         NPCPatience kesabaran = npc.GetComponent<NPCPatience>();
         if (kesabaran != null)
         {
             kesabaran.SuksesMasukToilet();
         }
 
-        // 10. Sembunyikan visual NPC
+        // Sembunyikan visual NPC
         CanvasGroup canvasGroup = npc.GetComponent<CanvasGroup>();
         if (canvasGroup != null)
         {
@@ -105,10 +108,10 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             canvasGroup.blocksRaycasts = false;
         }
 
-        // 11. Jalankan timer boker
         StartCoroutine(StartPoopingRoutine(npc, duration));
     }
 
+    // --- 2. RUTINITAS BOKER / TIMER ---
     private IEnumerator StartPoopingRoutine(GameObject npc, float duration)
     {
         float timer = 0f;
@@ -131,15 +134,14 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             yield return null;
         }
 
-        // BOKER SELESAI
         if (timerSlider != null)
         {
             timerSlider.gameObject.SetActive(false);
         }
 
-        // 1. Tambah Koin & Ambil Nilai Damage Kotor NPC
+        // BOKER SELESAI
         int coinsPaid = 1;
-        float damageToToilet = 50f; // Fallback jika tidak ada ArtizarData
+        float damageToToilet = 50f;
 
         if (npc != null)
         {
@@ -156,33 +158,25 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
             CoinManager.Instance.AddCoins(coinsPaid);
         }
 
-        // 2. Potong Health/Persentase Toilet
+        // Kerusakan Health
         currentToiletHealth -= damageToToilet;
         if (currentToiletHealth < 0) currentToiletHealth = 0;
 
-        Debug.Log($"Bilik {gameObject.name} menerima damage kotor {damageToToilet}%. Sisa Health Toilet: {currentToiletHealth}%");
-
-        // 3. Reset Status Occupied
         isOccupied = false;
-
-        // 4. Hapus NPC dari scene
         Destroy(npc);
 
-        // 5. Cek Apakah Toilet Sudah Rusak/Kotor (Health <= 0)
+        // Cek apakah toilet rusak
         if (currentToiletHealth <= 0)
         {
             isDirty = true;
-
             if (stallImage != null && dirtyStallSprite != null)
             {
-                stallImage.sprite = dirtyStallSprite; // Berubah ke gambar kotor
+                stallImage.sprite = dirtyStallSprite;
             }
-
-            Debug.LogWarning($"Bilik {gameObject.name} MAMPET/KOTOR! (Health 0%)");
+            Debug.LogWarning($"Bilik {gameObject.name} MAMPET/KOTOR! Klik 5 kali untuk memperbaikinya.");
         }
         else
         {
-            // Jika masih ada sisa health %, pintu terbuka lagi
             if (stallImage != null && openDoorSprite != null)
             {
                 stallImage.sprite = openDoorSprite;
@@ -190,12 +184,28 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler
         }
     }
 
-    // Fungsi untuk bersihin toilet kotor
+    // --- 3. MEKANISME KLIK 5 KALI UNTUK PERBAIKAN ---
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (isDirty && !isOccupied)
+        {
+            currentClickCount++;
+            Debug.Log($"Memperbaiki bilik {gameObject.name}... ({currentClickCount}/{maxClicksToClean})");
+
+            if (currentClickCount >= maxClicksToClean)
+            {
+                CleanStall();
+            }
+        }
+    }
+
+    // --- 4. FUNGSIONALITAS BERSIHKAN ---
     public void CleanStall()
     {
         isDirty = false;
         isOccupied = false;
-        currentToiletHealth = maxToiletHealth; // Reset kembali ke 100%
+        currentToiletHealth = maxToiletHealth;
+        currentClickCount = 0;
 
         if (stallImage != null && openDoorSprite != null)
         {
