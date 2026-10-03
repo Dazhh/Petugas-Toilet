@@ -6,8 +6,9 @@ public class ArtizarData : MonoBehaviour
     public string npcName = "Artizar";
 
     [Header("Toilet Behavior")]
-    public float poopDuration = 5f; 
-    public int coinsPaid = 1;       
+    public float poopDuration = 5f; // Durasi boker
+    public int coinsPaid = 1;       // Imbalan koin
+
     [Header("Toilet Damage")]
-    public float dirtDamage = 50f; 
+    public float dirtDamage = 50f;  // Berapa % ketahanan toilet yang berkurang setelah NPC ini boker
 }

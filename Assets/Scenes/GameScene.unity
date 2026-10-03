@@ -728,9 +728,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToiletDropTarget
   stallImage: {fileID: 0}
-  openDoorSprite: {fileID: 0}
-  closedDoorSprite: {fileID: 0}
-  dirtyStallSprite: {fileID: 0}
+  openDoorSprite: {fileID: 1463885260639223000, guid: 4bafe1a1a4207a144a45cd80eaa95c2b, type: 3}
+  closedDoorSprite: {fileID: 3198495480059025615, guid: 02380b6a9c2980042a46d0ef0db9deb9, type: 3}
+  dirtyStallSprite: {fileID: 5149918744854227068, guid: 35de113c66f8113409420601d8a5413b, type: 3}
   timerSlider: {fileID: 467196718}
   maxToiletHealth: 100
   currentToiletHealth: 100
@@ -983,7 +983,7 @@ MonoBehaviour:
   stallImage: {fileID: 808097435}
   openDoorSprite: {fileID: 1463885260639223000, guid: 4bafe1a1a4207a144a45cd80eaa95c2b, type: 3}
   closedDoorSprite: {fileID: 3198495480059025615, guid: 02380b6a9c2980042a46d0ef0db9deb9, type: 3}
-  dirtyStallSprite: {fileID: 0}
+  dirtyStallSprite: {fileID: 5149918744854227068, guid: 35de113c66f8113409420601d8a5413b, type: 3}
   timerSlider: {fileID: 122500530}
   maxToiletHealth: 100
   currentToiletHealth: 100
@@ -1246,6 +1246,9 @@ MonoBehaviour:
   - {fileID: 5031999864668913902, guid: d245f3b03be852148b3b825f7c02fcda, type: 3}
   - {fileID: 5031999864668913902, guid: 7a85556b337c2214f9c33fe939ee7504, type: 3}
   - {fileID: 5031999864668913902, guid: 9720d40af2b23c948baa72540d493328, type: 3}
+  autoSpawnEnabled: 1
+  minSpawnInterval: 3
+  maxSpawnInterval: 5
   queueSlots:
   - {fileID: 1106436119}
   - {fileID: 1773767782}
@@ -1845,9 +1848,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToiletDropTarget
   stallImage: {fileID: 0}
-  openDoorSprite: {fileID: 0}
-  closedDoorSprite: {fileID: 0}
-  dirtyStallSprite: {fileID: 0}
+  openDoorSprite: {fileID: 1463885260639223000, guid: 4bafe1a1a4207a144a45cd80eaa95c2b, type: 3}
+  closedDoorSprite: {fileID: 3198495480059025615, guid: 02380b6a9c2980042a46d0ef0db9deb9, type: 3}
+  dirtyStallSprite: {fileID: 5149918744854227068, guid: 35de113c66f8113409420601d8a5413b, type: 3}
   timerSlider: {fileID: 1875440620}
   maxToiletHealth: 100
   currentToiletHealth: 100
@@ -2140,7 +2143,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 115.9, y: -81}
+  m_AnchoredPosition: {x: 115.8999, y: -81}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1623044938
