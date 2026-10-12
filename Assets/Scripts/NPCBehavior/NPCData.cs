@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class ArtizarData : MonoBehaviour
+public class NPCData : MonoBehaviour
 {
     [Header("NPC Basic Stats")]
     public string npcName = "Artizar";

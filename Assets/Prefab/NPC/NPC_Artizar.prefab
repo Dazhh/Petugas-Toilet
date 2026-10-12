@@ -139,7 +139,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArtizarData
   npcName: Artizar
-  poopDuration: 3
+  poopDuration: 5
+  coinsPaid: 1
+  dirtDamage: 50
 --- !u!114 &8363839355990260437
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: 5932907595994330765}
   - component: {fileID: 2715644659477475001}
   - component: {fileID: 1156098060507845698}
+  - component: {fileID: 4323052227522783379}
   - component: {fileID: 423740454422717050}
   - component: {fileID: 4121988900787502326}
   - component: {fileID: 4618191137771758660}
@@ -113,6 +114,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21d241fc61077614f9ad96d1d1a5b9e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCDragHandler
+--- !u!114 &4323052227522783379
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5031999864668913902}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b5c1704ad1e08408fee485cfc01d3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArtizarData
+  npcName: Artizar
+  poopDuration: 5
+  coinsPaid: 1
+  dirtDamage: 50
 --- !u!114 &423740454422717050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -125,7 +142,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c519dedd02531514fba9936f8a741857, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCPatience
-  durasiMaksimal: 10
+  durasiMaksimal: 25
   sisaWaktu: 0
   patienceBar: {fileID: 5359374859353585872}
   sedangDiDrag: 0

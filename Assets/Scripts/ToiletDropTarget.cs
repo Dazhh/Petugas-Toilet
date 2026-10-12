@@ -13,7 +13,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     [SerializeField] private Slider timerSlider;
 
     [Header("Toilet Health (Persentase)")]
-    [SerializeField] private float maxToiletHealth = 100f; 
+    [SerializeField] private float maxToiletHealth = 100f;
     [SerializeField] private float currentToiletHealth = 100f;
 
     [Header("State Status")]
@@ -45,7 +45,6 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     {
         if (eventData.pointerDrag == null) return;
 
-        // Validasi kondisi toilet
         if (isOccupied)
         {
             Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Masih Terisi!");
@@ -54,53 +53,46 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
 
         if (isDirty)
         {
-            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Kotor/Mampet! Klik 5 kali untuk membersihkan.");
+            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Mampet! Beli Pompa & tap 5x untuk memperbaiki.");
             return;
         }
 
         GameObject npc = eventData.pointerDrag;
 
-        // Ambil data durasi dari ArtizarData jika ada
         float duration = 5f;
-        ArtizarData artizarData = npc.GetComponent<ArtizarData>();
-        if (artizarData != null)
+        NPCData npcData = npc.GetComponent<NPCData>();
+        if (npcData != null)
         {
-            duration = artizarData.poopDuration;
+            duration = npcData.poopDuration;
         }
 
-        // Pindahkan parent NPC ke bilik
         npc.transform.SetParent(transform);
         npc.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
 
         isOccupied = true;
 
-        // Hapus NPC dari antrean via QueueManager (menggunakan fungsi RemoveNPC milikmu)
         if (QueueManager.Instance != null)
         {
             QueueManager.Instance.RemoveNPC(npc);
         }
 
-        // Visual pintu tertutup
         if (stallImage != null && closedDoorSprite != null)
         {
             stallImage.sprite = closedDoorSprite;
         }
 
-        // Kunci drag handler NPC
         NPCDragHandler dragHandler = npc.GetComponent<NPCDragHandler>();
         if (dragHandler != null)
         {
             dragHandler.enabled = false;
         }
 
-        // Integrasi NPCPatience
         NPCPatience kesabaran = npc.GetComponent<NPCPatience>();
         if (kesabaran != null)
         {
             kesabaran.SuksesMasukToilet();
         }
 
-        // Sembunyikan visual NPC
         CanvasGroup canvasGroup = npc.GetComponent<CanvasGroup>();
         if (canvasGroup != null)
         {
@@ -139,17 +131,16 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             timerSlider.gameObject.SetActive(false);
         }
 
-        // BOKER SELESAI
         int coinsPaid = 1;
         float damageToToilet = 50f;
 
         if (npc != null)
         {
-            ArtizarData artizarData = npc.GetComponent<ArtizarData>();
-            if (artizarData != null)
+            NPCData npcData = npc.GetComponent<NPCData>();
+            if (npcData != null)
             {
-                coinsPaid = artizarData.coinsPaid;
-                damageToToilet = artizarData.dirtDamage;
+                coinsPaid = npcData.coinsPaid;
+                damageToToilet = npcData.dirtDamage;
             }
         }
 
@@ -158,14 +149,12 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             CoinManager.Instance.AddCoins(coinsPaid);
         }
 
-        // Kerusakan Health
         currentToiletHealth -= damageToToilet;
         if (currentToiletHealth < 0) currentToiletHealth = 0;
 
         isOccupied = false;
         Destroy(npc);
 
-        // Cek apakah toilet rusak
         if (currentToiletHealth <= 0)
         {
             isDirty = true;
@@ -173,7 +162,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             {
                 stallImage.sprite = dirtyStallSprite;
             }
-            Debug.LogWarning($"Bilik {gameObject.name} MAMPET/KOTOR! Klik 5 kali untuk memperbaikinya.");
+            Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
         }
         else
         {
@@ -184,17 +173,27 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         }
     }
 
-    // --- 3. MEKANISME KLIK 5 KALI UNTUK PERBAIKAN ---
+    // --- 3. MEKANISME KLIK 5 KALI DENGAN SYARAT PUNYA POMPA ---
     public void OnPointerClick(PointerEventData eventData)
     {
         if (isDirty && !isOccupied)
         {
-            currentClickCount++;
-            Debug.Log($"Memperbaiki bilik {gameObject.name}... ({currentClickCount}/{maxClicksToClean})");
-
-            if (currentClickCount >= maxClicksToClean)
+            // Syarat: Wajib punya minimal 1 Pompa di ShopPanelUI
+            if (ShopPanelUI.Instance != null && ShopPanelUI.Instance.HasPompa())
             {
-                CleanStall();
+                currentClickCount++;
+                Debug.Log($"Memompa bilik {gameObject.name}... ({currentClickCount}/{maxClicksToClean})");
+
+                if (currentClickCount >= maxClicksToClean)
+                {
+                    // Gunakan/Kurangi 1 pompa dari inventory saat selesai perbaikan
+                    ShopPanelUI.Instance.UsePompa();
+                    CleanStall();
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"Gagal memompa bilik {gameObject.name}! Kamu belum punya item Pompa Toilet. Beli dulu di Shop!");
             }
         }
     }
@@ -212,6 +211,6 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             stallImage.sprite = openDoorSprite;
         }
 
-        Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan! Health kembali ke {currentToiletHealth}%");
+        Debug.Log($"Bilik {gameObject.name} berhasil dipompa dan dibersihkan! Health kembali ke {currentToiletHealth}%");
     }
 }

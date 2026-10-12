@@ -9,7 +9,7 @@ public class CoinManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI coinText; // Ganti ke 'Text' jika tidak pakai TMP
 
     [Header("Coin Data")]
-    private int currentCoins = 100;
+    private int currentCoins = 0;
 
     private void Awake()
     {
