@@ -24,8 +24,8 @@ public class ShopPanelUI : MonoBehaviour
     private int jumlahPel = 0;
 
     [Header("UI Text Indikator Item")]
-    [SerializeField] private TextMeshProUGUI pompaCountText;
-    [SerializeField] private TextMeshProUGUI pelCountText;
+    [SerializeField] private TextMeshProUGUI pompaCountText; // Slot untuk Teks Pompa
+    [SerializeField] private TextMeshProUGUI pelCountText;   // Slot untuk Teks Pel
 
     [Header("Item Buttons")]
     public Button buyPompaButton;
@@ -51,7 +51,7 @@ public class ShopPanelUI : MonoBehaviour
             shopPanelRect.anchoredPosition = peekPosition;
         }
 
-        // Set tampilan UI awal secara benar
+        // Tampilkan teks indikator awal
         UpdateItemUI();
 
         // Event Listener Tombol
@@ -60,13 +60,14 @@ public class ShopPanelUI : MonoBehaviour
         if (toggleShopButton != null) toggleShopButton.onClick.AddListener(ToggleShop);
     }
 
-    // --- FIX 1: UPDATE TEKS INDIKATOR AGAR TEKS ALAS TIDAK HILANG ---
+    // --- FUNGSI UPDATE TEXT INDIKATOR ---
     private void UpdateItemUI()
     {
         if (pompaCountText != null) pompaCountText.text = $"Pompa: {jumlahPompa}";
         if (pelCountText != null) pelCountText.text = $"Pel: {jumlahPel}";
     }
 
+    // --- GEK DAN PAKAI ITEM PEMBERSIH ---
     public bool HasPompa()
     {
         return jumlahPompa > 0;
@@ -83,6 +84,23 @@ public class ShopPanelUI : MonoBehaviour
         return false;
     }
 
+    public bool HasPel()
+    {
+        return jumlahPel > 0;
+    }
+
+    public bool UsePel()
+    {
+        if (jumlahPel > 0)
+        {
+            jumlahPel--;
+            UpdateItemUI();
+            return true;
+        }
+        return false;
+    }
+
+    // --- TOGGLE SLIDE PANEL ---
     public void ToggleShop()
     {
         isOpen = !isOpen;
@@ -111,47 +129,45 @@ public class ShopPanelUI : MonoBehaviour
         shopPanelRect.anchoredPosition = targetPos;
     }
 
-    // --- FIX 2: LOGIKA PEMBELIAN POMPA ---
+    // --- LOGIKA PEMBELIAN POMPA ---
     public void OnBuyPompaClicked()
     {
         if (CoinManager.Instance == null)
         {
-            Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan di Scene!");
+            Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan!");
             return;
         }
 
-        // Cek apakah koin cukup via DeductCoins
-        bool sukses = CoinManager.Instance.DeductCoins(hargaPompa);
-        if (sukses)
+        if (CoinManager.Instance.DeductCoins(hargaPompa))
         {
             jumlahPompa++;
             UpdateItemUI(); // Mengubah text jadi "Pompa: 1", "Pompa: 2", dst.
-            Debug.Log($"[SHOP] Berhasil beli Pompa! Koin berkurang {hargaPompa}. Stok Pompa: {jumlahPompa}");
+            Debug.Log($"[SHOP] Berhasil beli Pompa! Stok Pompa: {jumlahPompa}");
         }
         else
         {
-            Debug.LogWarning($"[SHOP] Koin tidak cukup! Punya: {CoinManager.Instance.GetCurrentCoins()}, Butuh: {hargaPompa}");
+            Debug.LogWarning($"[SHOP] Koin tidak cukup untuk beli Pompa! (Butuh: {hargaPompa})");
         }
     }
 
+    // --- LOGIKA PEMBELIAN PEL ---
     public void OnBuyPelClicked()
     {
         if (CoinManager.Instance == null)
         {
-            Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan di Scene!");
+            Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan!");
             return;
         }
 
-        bool sukses = CoinManager.Instance.DeductCoins(hargaPel);
-        if (sukses)
+        if (CoinManager.Instance.DeductCoins(hargaPel))
         {
             jumlahPel++;
-            UpdateItemUI();
-            Debug.Log($"[SHOP] Berhasil beli Pel! Stok Pel: {jumlahPel}");
+            UpdateItemUI(); // Mengubah text jadi "Pel: 1", "Pel: 2", dst.
+            Debug.Log($"[SHOP] Berhasil beli Kain Pel! Stok Pel: {jumlahPel}");
         }
         else
         {
-            Debug.LogWarning($"[SHOP] Koin tidak cukup! Punya: {CoinManager.Instance.GetCurrentCoins()}, Butuh: {hargaPel}");
+            Debug.LogWarning($"[SHOP] Koin tidak cukup untuk beli Pel! (Butuh: {hargaPel})");
         }
     }
 }
