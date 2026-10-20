@@ -51,43 +51,35 @@ public class QueueManager : MonoBehaviour
         }
     }
 
+    // Di dalam fungsi SpawnNPC() pada QueueManager.cs:
     public void SpawnNPC()
     {
-        if (npcPrefabs == null || npcPrefabs.Count == 0 || spawnPoint == null || queueSlots == null || queueSlots.Count == 0)
+        // Cek dulu apakah hari sudah selesai
+        if (DayManager.Instance != null && DayManager.Instance.IsDayEnded())
         {
-            Debug.LogWarning("Setup QueueManager belum lengkap! Cek Inspector.");
             return;
         }
 
-        // Cek apakah antrean sudah penuh
-        if (activeNPCs.Count >= queueSlots.Count)
-        {
-            Debug.Log("Antrean penuh! Menunggu slot kosong...");
-            return;
-        }
+        if (npcPrefabs == null || npcPrefabs.Count == 0 || spawnPoint == null || queueSlots == null || queueSlots.Count == 0) return;
 
-        // 1. Pilih 1 Prefab NPC secara acak dari daftar
+        if (activeNPCs.Count >= queueSlots.Count) return;
+
         int randomIndex = Random.Range(0, npcPrefabs.Count);
         GameObject selectedPrefab = npcPrefabs[randomIndex];
-
         if (selectedPrefab == null) return;
 
-        // 2. Spawn NPC ke dalam DynamicNPCContainer
         Transform parentTarget = dynamicNPCContainer != null ? dynamicNPCContainer : transform;
         GameObject newNPC = Instantiate(selectedPrefab, spawnPoint.position, Quaternion.identity, parentTarget);
 
-        // 3. Paksa jadi anak paling bawah di Hierarchy agar dirender PALING DEPAN
         newNPC.transform.SetAsLastSibling();
-
-        // 4. Reset Skala & Posisi Z Lokal tepat ke 0
         newNPC.transform.localScale = Vector3.one;
+
         RectTransform npcRect = newNPC.GetComponent<RectTransform>();
         if (npcRect != null)
         {
             npcRect.anchoredPosition3D = new Vector3(npcRect.anchoredPosition.x, npcRect.anchoredPosition.y, 0f);
         }
 
-        // 5. Pastikan Alpha CanvasGroup = 1 (Tampak)
         CanvasGroup canvasGroup = newNPC.GetComponent<CanvasGroup>();
         if (canvasGroup != null)
         {
@@ -97,8 +89,20 @@ public class QueueManager : MonoBehaviour
 
         activeNPCs.Add(newNPC);
         UpdateQueuePositions();
+    }
 
-        Debug.Log($"[Auto Spawn] NPC {selectedPrefab.name} muncul di antrean!");
+    // Fungsi untuk mengontrol auto spawn dari luar
+    public void SetAutoSpawn(bool enable)
+    {
+        autoSpawnEnabled = enable;
+        if (!enable)
+        {
+            StopAllCoroutines(); // Hentikan coroutine auto spawn
+        }
+        else
+        {
+            StartCoroutine(AutoSpawnRoutine());
+        }
     }
 
     public void UpdateQueuePositions()
