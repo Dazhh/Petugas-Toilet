@@ -4001,6 +4001,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1465175318}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: slideDuration
+      value: 0.9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: zoomedCamSize
       value: 9
       objectReference: {fileID: 0}
@@ -4015,6 +4019,14 @@ PrefabInstance:
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: shownPosition.y
       value: 250
+      objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: squishedScale.y
+      value: 0.55
+      objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: transitionSpeed
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: shopToggleButton
