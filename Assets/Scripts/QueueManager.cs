@@ -14,12 +14,19 @@ public class QueueManager : MonoBehaviour
     public List<GameObject> npcPrefabs = new List<GameObject>();
 
     [Header("Pengaturan Auto Spawn")]
-    [SerializeField] private bool autoSpawnEnabled = true; // Centang di Inspector untuk aktifkan spawn otomatis
-    [SerializeField] private float minSpawnInterval = 5f;  // Jeda minimal (5 detik)
-    [SerializeField] private float maxSpawnInterval = 10f; // Jeda maksimal (10 detik)
+    [SerializeField] private bool autoSpawnEnabled = true;
+    [SerializeField] private float minSpawnInterval = 5f;
+    [SerializeField] private float maxSpawnInterval = 10f;
+
+    [Header("Mode Tutorial Day 1")]
+    [SerializeField] private bool isTutorialMode = true; // Kunci spawn acak selama mode tutorial aktif
 
     [Header("Setup Antrean")]
     public List<RectTransform> queueSlots = new List<RectTransform>();
+
+    [Header("Tutorial Day 1 Reference")]
+    [SerializeField] private Day1IntroController day1IntroController;
+    private bool hasTriggeredDay1Tutorial = false;
 
     private List<GameObject> activeNPCs = new List<GameObject>();
 
@@ -30,31 +37,42 @@ public class QueueManager : MonoBehaviour
 
     private void Start()
     {
-        // Jalankan loop Coroutine auto spawn saat game dimulai
         if (autoSpawnEnabled)
         {
             StartCoroutine(AutoSpawnRoutine());
         }
     }
 
-    // Coroutine untuk menghitung jeda acak 5-10 detik secara terus-menerus
     private IEnumerator AutoSpawnRoutine()
     {
         while (autoSpawnEnabled)
         {
-            // Ambil jeda acak antara 5 sampai 10 detik
+            // TAHAN AUTO SPAWN SELAMA MODE TUTORIAL AKTIF
+            while (isTutorialMode)
+            {
+                yield return null;
+            }
+
             float randomDelay = Random.Range(minSpawnInterval, maxSpawnInterval);
             yield return new WaitForSeconds(randomDelay);
 
-            // Coba spawn NPC jika antrean belum penuh
+            if (isTutorialMode) continue;
+
             SpawnNPC();
         }
     }
 
-    // Di dalam fungsi SpawnNPC() pada QueueManager.cs:
+    // Dipanggil khusus oleh Day1IntroController setelah intro 3 detik selesai
+    public void SpawnNPCKhususTutorial()
+    {
+        if (activeNPCs.Count == 0)
+        {
+            SpawnNPC();
+        }
+    }
+
     public void SpawnNPC()
     {
-        // Cek dulu apakah hari sudah selesai
         if (DayManager.Instance != null && DayManager.Instance.IsDayEnded())
         {
             return;
@@ -91,13 +109,29 @@ public class QueueManager : MonoBehaviour
         UpdateQueuePositions();
     }
 
-    // Fungsi untuk mengontrol auto spawn dari luar
+    // DISESUAIKAN: Mengirimkan seluruh GameObject NPC ke Day1IntroController
+    public void TriggerTutorialIfFirstNPC(GameObject npc)
+    {
+        if (!hasTriggeredDay1Tutorial && day1IntroController != null)
+        {
+            hasTriggeredDay1Tutorial = true;
+            // Mengirimkan GameObject NPC agar Day1IntroController bisa mengatur highlight multi-step (Bar, Badan NPC, dan Toilet)
+            day1IntroController.ShowPatienceBarTutorial(npc);
+        }
+    }
+
+    // PANGGIL FUNGSI INI KETIKA SELURUH TAHAPAN TUTORIAL DAY 1 SUDAH SELESAI
+    public void SelesaiTutorialMode()
+    {
+        isTutorialMode = false;
+    }
+
     public void SetAutoSpawn(bool enable)
     {
         autoSpawnEnabled = enable;
         if (!enable)
         {
-            StopAllCoroutines(); // Hentikan coroutine auto spawn
+            StopAllCoroutines();
         }
         else
         {

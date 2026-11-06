@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(RectTransform))]
 public class NPCMovement : MonoBehaviour
@@ -17,6 +18,9 @@ public class NPCMovement : MonoBehaviour
 
     // PENANDA BARU: Untuk mengunci semua pergerakan saat koin ditangkap
     private bool isStopped = false;
+
+    // PENANDA TUTORIAL: Memastikan tutorial hanya dicek sekali per slot
+    private bool hasReachedSlot = false;
 
     private void Awake()
     {
@@ -51,12 +55,24 @@ public class NPCMovement : MonoBehaviour
                 targetSlot.position,
                 queueMoveSpeed * Time.deltaTime
             );
+
+            // Deteksi kedatangan NPC di slot antrean untuk tutorial Day 1
+            if (!hasReachedSlot && Vector3.Distance(rectTransform.position, targetSlot.position) < 1f)
+            {
+                hasReachedSlot = true;
+
+                if (QueueManager.Instance != null)
+                {
+                    QueueManager.Instance.TriggerTutorialIfFirstNPC(gameObject);
+                }
+            }
         }
     }
 
     public void SetTarget(RectTransform slot)
     {
         targetSlot = slot;
+        hasReachedSlot = false; // Reset penanda setiap kali diberi slot target baru
     }
 
     public void Pergi()
@@ -86,23 +102,49 @@ public class NPCMovement : MonoBehaviour
         // Simpan posisi dunia (World Position) sebelum parent-nya dilepas
         Vector3 currentWorldPos = rectTransform.position;
 
-        // Pindahkan ke luar dari bilik toilet (ke Root / Canvas Utama)
-        Transform mainCanvasTransform = FindObjectOfType<Canvas>() != null ? FindObjectOfType<Canvas>().transform : null;
-        if (mainCanvasTransform != null)
+        // Pindahkan ke luar dari bilik toilet (ke DynamicNPCContainer jika ada, atau Canvas Utama)
+        Transform targetContainer = (QueueManager.Instance != null && QueueManager.Instance.dynamicNPCContainer != null)
+            ? QueueManager.Instance.dynamicNPCContainer
+            : (FindObjectOfType<Canvas>() != null ? FindObjectOfType<Canvas>().transform : null);
+
+        if (targetContainer != null)
         {
-            transform.SetParent(mainCanvasTransform, false);
+            transform.SetParent(targetContainer, false);
 
             // Kembalikan posisinya ke dunia nyata agar tidak melompat/hilang
             rectTransform.position = currentWorldPos;
         }
 
-        // Paksa posisinya jadi yang paling depan
+        // Paksa posisinya jadi yang paling depan di hierarki
         transform.SetAsLastSibling();
 
         rectTransform.localScale = Vector3.one;
         Vector3 posAman = rectTransform.localPosition;
         posAman.z = 0;
         rectTransform.localPosition = posAman;
+
+        // --- SOLUSI LAYER & CLICKABILITY ---
+        // Tambahkan Canvas dinamis dengan sorting order tinggi agar NPC & Koin SELALU tampil di depan toilet & kasir
+        Canvas customCanvas = GetComponent<Canvas>();
+        if (customCanvas == null)
+        {
+            customCanvas = gameObject.AddComponent<Canvas>();
+        }
+        customCanvas.overrideSorting = true;
+        customCanvas.sortingOrder = 30; // Layer di atas bilik toilet & meja kasir
+
+        GraphicRaycaster raycaster = GetComponent<GraphicRaycaster>();
+        if (raycaster == null)
+        {
+            gameObject.AddComponent<GraphicRaycaster>();
+        }
+
+        CanvasGroup cg = GetComponent<CanvasGroup>();
+        if (cg != null)
+        {
+            cg.alpha = 1f;
+            cg.blocksRaycasts = true;
+        }
 
         StartCoroutine(ExitToiletRoutine(rewardAmount));
     }
@@ -118,7 +160,7 @@ public class NPCMovement : MonoBehaviour
 
         float kecepatanKeluar = 300f;
 
-        // Jalan ke BAWAH (keluar dari pintu)
+        // Jalan ke BAWAH (keluar dari pintu) selama 0.5 detik
         float timer = 0f;
         while (timer < 0.5f)
         {
@@ -136,6 +178,14 @@ public class NPCMovement : MonoBehaviour
         if (coinHandler != null)
         {
             coinHandler.TampilkanKoin(reward);
+        }
+
+        // -------------------------------------------------------------------------
+        // PENAMBAHAN FITUR: Pemicu Tutorial Step 5 setelah NPC keluar dari toilet
+        // -------------------------------------------------------------------------
+        if (Day1IntroController.Instance != null)
+        {
+            Day1IntroController.Instance.TriggerCoinTutorial(gameObject);
         }
 
         // Mulai jalan ke kanan

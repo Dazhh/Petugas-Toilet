@@ -120,6 +120,14 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             canvasGroup.blocksRaycasts = false;
         }
 
+        // ----------------------------------------------------------------------------------
+        // PENAMBAHAN: Pemicu Tutorial Step 4 (Waktu Toilet) saat NPC berhasil masuk bilik
+        // ----------------------------------------------------------------------------------
+        if (Day1IntroController.Instance != null && timerSlider != null)
+        {
+            Day1IntroController.Instance.TriggerToiletTimerTutorial(timerSlider.gameObject);
+        }
+
         StartCoroutine(StartPoopingRoutine(npc, duration));
     }
 

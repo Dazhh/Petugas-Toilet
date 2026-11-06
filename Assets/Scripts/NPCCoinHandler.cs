@@ -37,6 +37,13 @@ public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
         // AGAR SPRITE NPC BERADA DI LAPISAN PALING ATAS
         transform.SetAsLastSibling();
 
+        // Pastikan CanvasGroup & raycasts aktif penuh
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = true;
+        }
+
         if (isMahasiswa)
         {
             bisaDiambil = false;
