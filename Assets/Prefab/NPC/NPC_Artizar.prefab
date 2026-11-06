@@ -157,7 +157,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCMovement
   targetSlot: {fileID: 0}
-  moveSpeed: 800
+  queueMoveSpeed: 10
+  escapeSpeed: 1000
   isBeingDragged: 0
 --- !u!114 &5722269559963479061
 MonoBehaviour:
@@ -200,6 +201,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCCoinHandler
   ikonKoin: {fileID: 7737304959913592452}
+  isMahasiswa: 0
 --- !u!114 &2904549797456732904
 MonoBehaviour:
   m_ObjectHideFlags: 0

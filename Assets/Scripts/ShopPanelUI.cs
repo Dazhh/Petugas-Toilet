@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro; // Wajib ada untuk TextMeshProUGUI
 
 public class ShopPanelUI : MonoBehaviour
 {
@@ -10,28 +11,40 @@ public class ShopPanelUI : MonoBehaviour
     [SerializeField] private RectTransform shopPanelRect;
 
     [Header("Posisi Panel Shop (Y)")]
-    [SerializeField] private Vector2 peekPosition = new Vector2(0, -250f); 
-    [SerializeField] private Vector2 shownPosition = new Vector2(0, 250f);    
-    
+    [SerializeField] private Vector2 peekPosition = new Vector2(0, -250f);
+    [SerializeField] private Vector2 shownPosition = new Vector2(0, 250f);
+
     [Header("Pengaturan Panning Layar GameArea")]
-    [SerializeField] private RectTransform gameplayArea; 
+    [SerializeField] private RectTransform gameplayArea;
     [SerializeField] private Vector2 normalGameAreaPos = new Vector2(0, 0f);
-    [SerializeField] private Vector2 shiftedGameAreaPos = new Vector2(0, 500f); // Disamakan total perpindahannya (+500 Y)
+    [SerializeField] private Vector2 shiftedGameAreaPos = new Vector2(0, 500f);
 
     [Header("Waktu Durasi Animasi (Detik)")]
-    [SerializeField] private float slideDuration = 0.35f; // Semakin kecil semakin cepat & responsif
+    [SerializeField] private float slideDuration = 0.35f;
 
     [Header("Tombol Pemicu Utama")]
-    public Button shopToggleButton; 
+    public Button shopToggleButton;
 
     [Header("Tombol Kategori Shop")]
     [SerializeField] private Button tabToolsBtn;
     [SerializeField] private Button tabToiletBtn;
     [SerializeField] private Button tabFasilitasBtn;
 
-    [Header("Status Tools (Untuk ToiletDropTarget)")]
-    public bool hasPel = false;
-    public bool hasPompa = false;
+    [Header("Harga Item")]
+    public int hargaPompa = 30;
+    public int hargaPel = 50;
+
+    [Header("Tombol Pembelian Item")]
+    [SerializeField] private Button buyPompaButton;
+    [SerializeField] private Button buyPelButton;
+
+    [Header("UI Text Indikator Stok Item")]
+    [SerializeField] private TextMeshProUGUI pompaCountText; // Contoh format teks di Inspector: "Pompa: 0"
+    [SerializeField] private TextMeshProUGUI pelCountText;   // Contoh format teks di Inspector: "Pel: 0"
+
+    [Header("Stok / Jumlah Item Saat Ini")]
+    [SerializeField] private int jumlahPompa = 0;
+    [SerializeField] private int jumlahPel = 0;
 
     private Coroutine transitionCoroutine;
     private bool isOpen = false;
@@ -48,7 +61,7 @@ public class ShopPanelUI : MonoBehaviour
 
         if (gameplayArea != null)
         {
-            gameplayArea.localScale = Vector3.one; // Memastikan tidak gepeng/zoom
+            gameplayArea.localScale = Vector3.one;
             gameplayArea.anchoredPosition = normalGameAreaPos;
         }
 
@@ -62,6 +75,19 @@ public class ShopPanelUI : MonoBehaviour
         if (tabToolsBtn != null) tabToolsBtn.onClick.AddListener(() => OnCategoryClicked("Tools"));
         if (tabToiletBtn != null) tabToiletBtn.onClick.AddListener(() => OnCategoryClicked("Toilet"));
         if (tabFasilitasBtn != null) tabFasilitasBtn.onClick.AddListener(() => OnCategoryClicked("Fasilitas"));
+
+        // Event Listener Tombol Beli Item
+        if (buyPompaButton != null) buyPompaButton.onClick.AddListener(OnBuyPompaClicked);
+        if (buyPelButton != null) buyPelButton.onClick.AddListener(OnBuyPelClicked);
+
+        // Update tampilan awal teks stok
+        UpdateItemUI();
+    }
+
+    private void UpdateItemUI()
+    {
+        if (pompaCountText != null) pompaCountText.text = $"Pompa: {jumlahPompa}";
+        if (pelCountText != null) pelCountText.text = $"Pel: {jumlahPel}";
     }
 
     private void OnCategoryClicked(string categoryName)
@@ -76,7 +102,6 @@ public class ShopPanelUI : MonoBehaviour
         Vector2 targetShopPos = isOpen ? shownPosition : peekPosition;
         Vector2 targetGameAreaPos = isOpen ? shiftedGameAreaPos : normalGameAreaPos;
 
-        // Jalankan kedua animasi secara serentak dalam satu coroutine
         if (transitionCoroutine != null) StopCoroutine(transitionCoroutine);
         transitionCoroutine = StartCoroutine(AnimateTogetherRoutine(targetShopPos, targetGameAreaPos));
     }
@@ -85,39 +110,95 @@ public class ShopPanelUI : MonoBehaviour
     {
         Vector2 startShopPos = shopPanelRect.anchoredPosition;
         Vector2 startGameAreaPos = gameplayArea != null ? gameplayArea.anchoredPosition : Vector2.zero;
-        
+
         float elapsedTime = 0f;
 
         while (elapsedTime < slideDuration)
         {
             elapsedTime += Time.deltaTime;
-            // Gunakan SmoothStep agar awal dan akhir gerakan halus bersamaan
             float t = Mathf.SmoothStep(0f, 1f, elapsedTime / slideDuration);
 
-            // Update posisi Shop Panel
             if (shopPanelRect != null)
             {
                 shopPanelRect.anchoredPosition = Vector2.Lerp(startShopPos, targetShopPos, t);
             }
 
-            // Update posisi GameArea persis di frame yang sama
             if (gameplayArea != null)
             {
-                gameplayArea.localScale = Vector3.one; // Paksa skala tetap 1:1
+                gameplayArea.localScale = Vector3.one;
                 gameplayArea.anchoredPosition = Vector2.Lerp(startGameAreaPos, targetGameAreaPos, t);
             }
 
             yield return null;
         }
 
-        // Kunci posisi akhir
         if (shopPanelRect != null) shopPanelRect.anchoredPosition = targetShopPos;
         if (gameplayArea != null) gameplayArea.anchoredPosition = targetGameAreaPos;
     }
 
-    public bool HasPel() => hasPel;
-    public bool HasPompa() => hasPompa;
+    // --- LOGIKA PEMBELIAN POMPA ---
+    public void OnBuyPompaClicked()
+    {
+        if (CoinManager.Instance == null)
+        {
+            Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan di Scene!");
+            return;
+        }
 
-    public void UsePel() => Debug.Log("[SHOP] Kain Pel digunakan!");
-    public void UsePompa() => Debug.Log("[SHOP] Pompa Toilet digunakan!");
+        if (CoinManager.Instance.DeductCoins(hargaPompa))
+        {
+            jumlahPompa++;
+            UpdateItemUI();
+            Debug.Log($"[SHOP] Berhasil beli Pompa! Stok Pompa: {jumlahPompa}");
+        }
+        else
+        {
+            Debug.LogWarning($"[SHOP] Koin tidak cukup untuk membeli Pompa! Butuh: {hargaPompa}");
+        }
+    }
+
+    // --- LOGIKA PEMBELIAN PEL ---
+    public void OnBuyPelClicked()
+    {
+        if (CoinManager.Instance == null)
+        {
+            Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan di Scene!");
+            return;
+        }
+
+        if (CoinManager.Instance.DeductCoins(hargaPel))
+        {
+            jumlahPel++;
+            UpdateItemUI();
+            Debug.Log($"[SHOP] Berhasil beli Kain Pel! Stok Pel: {jumlahPel}");
+        }
+        else
+        {
+            Debug.LogWarning($"[SHOP] Koin tidak cukup untuk membeli Kain Pel! Butuh: {hargaPel}");
+        }
+    }
+
+    // --- INTEGRASI KE TOILET DROP TARGET ---
+    public bool HasPel() => jumlahPel > 0;
+    public bool HasPompa() => jumlahPompa > 0;
+
+    public void UsePel()
+    {
+        if (jumlahPel > 0)
+        {
+            jumlahPel--;
+            UpdateItemUI();
+            Debug.Log("[SHOP] Kain Pel digunakan! Stok tersisa: " + jumlahPel);
+        }
+    }
+
+    public void UsePompa()
+    {
+        if (jumlahPompa > 0)
+        {
+            jumlahPompa--;
+            UpdateItemUI();
+            Debug.Log("[SHOP] Pompa Toilet digunakan! Stok tersisa: " + jumlahPompa);
+        }
+    }
 }

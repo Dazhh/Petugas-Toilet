@@ -3,26 +3,40 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
-public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandler
+public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandler, IDragHandler
 {
     [Header("UI & Visual Settings")]
     [SerializeField] private Image stallImage;
     [SerializeField] private Sprite openDoorSprite;   // Sprite Pintu Terbuka (Bersih)
     [SerializeField] private Sprite closedDoorSprite; // Sprite Pintu Tertutup
-    [SerializeField] private Sprite dirtyStallSprite; // Sprite Toilet Kotor/Mampet
+    [SerializeField] private Sprite dirtyStallSprite; // Sprite Toilet Kotor (Butuh Pel)
+    [SerializeField] private Sprite mampetStallSprite;// Sprite Toilet Mampet (Butuh Pompa)
     [SerializeField] private Slider timerSlider;
 
     [Header("Toilet Health (Persentase)")]
     [SerializeField] private float maxToiletHealth = 100f;
     [SerializeField] private float currentToiletHealth = 100f;
 
+    [Header("Pengaturan Kondisi Kotor (Uji Coba)")]
+    [Tooltip("Berapa kali pemakaian sebelum toilet menjadi kotor (Butuh Pel)")]
+    [SerializeField] private int useCountToDirty = 1;
+    private int currentUseCount = 0;
+
     [Header("State Status")]
     [SerializeField] private bool isOccupied = false;
-    [SerializeField] private bool isDirty = false;
+    [SerializeField] private bool isDirty = false;   // Kondisi Kotor -> Butuh Pel & Swipe
+    [SerializeField] private bool isMampet = false;  // Kondisi Mampet -> Butuh Pompa & Tap 5x
 
-    [Header("Sistem Perbaikan (Klik 5 Kali)")]
+    [Header("Sistem Perbaikan Mampet (Klik 5 Kali)")]
     [SerializeField] private int maxClicksToClean = 5;
     private int currentClickCount = 0;
+
+    [Header("--- TUNING FEELING SWIPE PEL ---")]
+    [Tooltip("Total akumulasi jarak drag (piksel) untuk membersihkan kotoran. Makin besar = makin banyak swipe!")]
+    [SerializeField] private float requiredSwipeDistance = 3000f;
+    [Tooltip("Kecepatan minimal drag agar terhitung sebagai usapan mengepel.")]
+    [SerializeField] private float minDragSpeedThreshold = 5f;
+    private float currentSwipeProgress = 0f;
 
     private void Awake()
     {
@@ -51,9 +65,15 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             return;
         }
 
+        if (isMampet)
+        {
+            Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
+            return;
+        }
+
         if (isDirty)
         {
-            Debug.LogWarning($"Bilik {gameObject.name} gagal dipakai: Toilet Mampet! Beli Pompa & tap 5x untuk memperbaiki.");
+            Debug.LogWarning($"Bilik {gameObject.name} KOTOR! Beli Pel di Shop & swipe di atas bilik.");
             return;
         }
 
@@ -142,7 +162,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
                 coinsPaid = npcData.coinsPaid;
                 damageToToilet = npcData.dirtDamage;
             }
-            
+
             // Suruh NPC berjalan keluar bilik dan berikan informasi koin
             NPCMovement npcMovement = npc.GetComponent<NPCMovement>();
             if (npcMovement != null)
@@ -151,21 +171,32 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             }
         }
 
-        // Kurangi health toilet (Toilet kotor/rusak)
+        // Kurangi health toilet
         currentToiletHealth -= damageToToilet;
         if (currentToiletHealth < 0) currentToiletHealth = 0;
 
-        // Buka pintu bilik toilet SEKARANG agar bisa langsung dipakai NPC lain
+        currentUseCount++;
         isOccupied = false;
 
+        // PRIORITAS 1: Cek Mampet (Health habis / <= 0)
         if (currentToiletHealth <= 0)
+        {
+            isMampet = true;
+            if (stallImage != null && mampetStallSprite != null)
+            {
+                stallImage.sprite = mampetStallSprite;
+            }
+            Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
+        }
+        // PRIORITAS 2: Cek Kotor (Berdasarkan hitungan pemakaian / useCountToDirty)
+        else if (currentUseCount >= useCountToDirty)
         {
             isDirty = true;
             if (stallImage != null && dirtyStallSprite != null)
             {
                 stallImage.sprite = dirtyStallSprite;
             }
-            Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
+            Debug.LogWarning($"Bilik {gameObject.name} KOTOR! Beli Pel di Shop & swipe untuk membersihkan.");
         }
         else
         {
@@ -176,10 +207,10 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         }
     }
 
-    // --- 3. MEKANISME KLIK 5 KALI DENGAN SYARAT PUNYA POMPA ---
+    // --- 3. MEKANISME KLIK 5 KALI UNTUK TOILET MAMPET (POMPA) ---
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (isDirty && !isOccupied)
+        if (isMampet && !isOccupied)
         {
             // Syarat: Wajib punya minimal 1 Pompa di ShopPanelUI
             if (ShopPanelUI.Instance != null && ShopPanelUI.Instance.HasPompa())
@@ -189,31 +220,75 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
 
                 if (currentClickCount >= maxClicksToClean)
                 {
-                    // Gunakan/Kurangi 1 pompa dari inventory saat selesai perbaikan
                     ShopPanelUI.Instance.UsePompa();
                     CleanStall();
                 }
             }
             else
             {
-                Debug.LogWarning($"Gagal memompa bilik {gameObject.name}! Kamu belum punya item Pompa Toilet. Beli dulu di Shop!");
+                Debug.LogWarning($"Gagal memompa bilik {gameObject.name}! Belum punya item Pompa. Beli dulu di Shop!");
             }
         }
     }
 
-    // --- 4. FUNGSIONALITAS BERSIHKAN ---
+    // --- 4. MEKANISME SWIPE / DRAG UNTUK TOILET KOTOR (PEL) ---
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (isDirty && !isMampet && !isOccupied)
+        {
+            // Syarat: Wajib punya minimal 1 Pel di ShopPanelUI
+            if (ShopPanelUI.Instance != null && ShopPanelUI.Instance.HasPel())
+            {
+                float moveDelta = eventData.delta.magnitude;
+
+                if (moveDelta >= minDragSpeedThreshold)
+                {
+                    currentSwipeProgress += moveDelta;
+
+                    // Tampilkan slider sebagai indikator progres bersih-bersih
+                    if (timerSlider != null)
+                    {
+                        timerSlider.gameObject.SetActive(true);
+                        timerSlider.value = Mathf.Clamp01(currentSwipeProgress / requiredSwipeDistance);
+                    }
+
+                    Debug.Log($"[PEL] Progress Mengepel: {currentSwipeProgress:F0} / {requiredSwipeDistance}");
+
+                    if (currentSwipeProgress >= requiredSwipeDistance)
+                    {
+                        ShopPanelUI.Instance.UsePel();
+                        CleanStall();
+                    }
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"Gagal mengepel bilik {gameObject.name}! Belum punya item Pel. Beli dulu di Shop!");
+            }
+        }
+    }
+
+    // --- 5. FUNGSIONALITAS BERSIHKAN TOTAL ---
     public void CleanStall()
     {
         isDirty = false;
+        isMampet = false;
         isOccupied = false;
         currentToiletHealth = maxToiletHealth;
+        currentUseCount = 0;
         currentClickCount = 0;
+        currentSwipeProgress = 0f;
+
+        if (timerSlider != null)
+        {
+            timerSlider.gameObject.SetActive(false);
+        }
 
         if (stallImage != null && openDoorSprite != null)
         {
             stallImage.sprite = openDoorSprite;
         }
 
-        Debug.Log($"Bilik {gameObject.name} berhasil dipompa dan dibersihkan! Health kembali ke {currentToiletHealth}%");
+        Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan dan siap digunakan kembali!");
     }
 }
