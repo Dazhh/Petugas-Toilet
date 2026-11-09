@@ -29,6 +29,7 @@ public class Day1IntroController : MonoBehaviour
     [SerializeField] private GameObject highlightToiletbar;    // Step 4: Bar Waktu Toilet
     [SerializeField] private GameObject highlightKeluarToilet; // Step 5: Kotak Putih (NPC + Koin)
     [SerializeField] private GameObject highlightUIKoin;       // Step 6: Slot Baru (Highlight UI Koin Kanan Atas)
+    [SerializeField] private GameObject CoinText;
     [SerializeField] private GameObject firstToiletUI;         // Toilet 1 (Paling Kiri)
 
     [Header("Settings")]
@@ -314,6 +315,7 @@ public class Day1IntroController : MonoBehaviour
         {
             highlightUIKoin.SetActive(true);
             ElevateObject(highlightUIKoin, 100);
+            ElevateObject(CoinText, 102);
         }
     }
 

@@ -608,7 +608,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &122500529
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1849,6 +1849,7 @@ MonoBehaviour:
   highlightToiletbar: {fileID: 2108432240}
   highlightKeluarToilet: {fileID: 785905749}
   highlightUIKoin: {fileID: 1019042492}
+  CoinText: {fileID: 1115537205}
   firstToiletUI: {fileID: 808097433}
   delayBeforeShow: 0.2
 --- !u!4 &693889394
@@ -3212,7 +3213,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1115537205}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 120}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4037,7 +4038,7 @@ RectTransform:
   m_Father: {fileID: 1018662484}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -4774,12 +4775,12 @@ RectTransform:
   m_Children:
   - {fileID: 1285672913}
   - {fileID: 1545258865}
-  - {fileID: 1115537208}
   - {fileID: 1679495575}
   - {fileID: 1465175320}
   - {fileID: 1471162557}
   - {fileID: 1111611841}
   - {fileID: 1527998923}
+  - {fileID: 1115537208}
   - {fileID: 809161052}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
