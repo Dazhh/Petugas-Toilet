@@ -1,7 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // Wajib ada untuk TextMeshProUGUI
+using TMPro;
 
 public class ShopPanelUI : MonoBehaviour
 {
@@ -14,7 +15,7 @@ public class ShopPanelUI : MonoBehaviour
     [SerializeField] private Vector2 peekPosition = new Vector2(0, -250f);
     [SerializeField] private Vector2 shownPosition = new Vector2(0, 250f);
 
-    [Header("Pengaturan Panning Layar GameArea")]
+    [Header("Pengaturan Panning Layar GameArea (Main)")]
     [SerializeField] private RectTransform gameplayArea;
     [SerializeField] private Vector2 normalGameAreaPos = new Vector2(0, 0f);
     [SerializeField] private Vector2 shiftedGameAreaPos = new Vector2(0, 500f);
@@ -38,9 +39,21 @@ public class ShopPanelUI : MonoBehaviour
     [SerializeField] private Button buyPompaButton;
     [SerializeField] private Button buyPelButton;
 
-    [Header("UI Text Indikator Stok Item")]
-    [SerializeField] private TextMeshProUGUI pompaCountText; // Contoh format teks di Inspector: "Pompa: 0"
-    [SerializeField] private TextMeshProUGUI pelCountText;   // Contoh format teks di Inspector: "Pel: 0"
+    [Header("UI Text Indikator Stok Item (Di Dalam Shop)")]
+    [SerializeField] private TextMeshProUGUI pompaCountText;
+    [SerializeField] private TextMeshProUGUI pelCountText;
+
+    [Header("UI Tombol & Stok HUD (Pojok Kiri Bawah)")]
+    public GameObject pompaHudObject;
+    public GameObject pelHudObject;
+    [SerializeField] private TextMeshProUGUI hudPompaCountText;
+    [SerializeField] private TextMeshProUGUI hudPelCountText;
+
+    [Header("Visual Tombol HUD Saat Dipilih")]
+    [Range(0.1f, 1f)]
+    [SerializeField] private float fadedAlphaMultiplier = 0.5f;
+    [Range(0.1f, 1f)]
+    [SerializeField] private float fadedTintMultiplier = 0.85f;
 
     [Header("Stok / Jumlah Item Saat Ini")]
     [SerializeField] private int jumlahPompa = 0;
@@ -48,6 +61,20 @@ public class ShopPanelUI : MonoBehaviour
 
     private Coroutine transitionCoroutine;
     private bool isOpen = false;
+
+    private bool isPompaSelected = false;
+    private bool isPelSelected = false;
+
+    private Dictionary<Graphic, Color> pompaOriginalColors = new Dictionary<Graphic, Color>();
+    private Dictionary<Graphic, Color> pelOriginalColors = new Dictionary<Graphic, Color>();
+
+    public Button BuyPompaButton => buyPompaButton;
+    public Button BuyPelButton => buyPelButton;
+    public GameObject HudPompaCountObject => hudPompaCountText != null ? hudPompaCountText.gameObject : null;
+    public GameObject HudPelCountObject => hudPelCountText != null ? hudPelCountText.gameObject : null;
+
+    public bool IsPompaSelected => isPompaSelected;
+    public bool IsPelSelected => isPelSelected;
 
     private void Awake()
     {
@@ -63,7 +90,29 @@ public class ShopPanelUI : MonoBehaviour
         {
             gameplayArea.localScale = Vector3.one;
             gameplayArea.anchoredPosition = normalGameAreaPos;
+
+            AttachToMainArea(pompaHudObject);
+            AttachToMainArea(pelHudObject);
+            if (hudPompaCountText != null) AttachToMainArea(hudPompaCountText.gameObject);
+            if (hudPelCountText != null) AttachToMainArea(hudPelCountText.gameObject);
         }
+
+        if (pompaHudObject != null)
+        {
+            pompaHudObject.SetActive(true);
+            CacheHudOriginalColors(pompaHudObject, pompaOriginalColors);
+            SetupHudButton(pompaHudObject, OnPompaHudClicked);
+        }
+
+        if (pelHudObject != null)
+        {
+            pelHudObject.SetActive(true);
+            CacheHudOriginalColors(pelHudObject, pelOriginalColors);
+            SetupHudButton(pelHudObject, OnPelHudClicked);
+        }
+
+        if (hudPompaCountText != null) hudPompaCountText.gameObject.SetActive(true);
+        if (hudPelCountText != null) hudPelCountText.gameObject.SetActive(true);
 
         if (shopToggleButton != null)
         {
@@ -71,33 +120,184 @@ public class ShopPanelUI : MonoBehaviour
             shopToggleButton.onClick.AddListener(ToggleShop);
         }
 
-        // Event Listener Tombol Kategori
         if (tabToolsBtn != null) tabToolsBtn.onClick.AddListener(() => OnCategoryClicked("Tools"));
         if (tabToiletBtn != null) tabToiletBtn.onClick.AddListener(() => OnCategoryClicked("Toilet"));
         if (tabFasilitasBtn != null) tabFasilitasBtn.onClick.AddListener(() => OnCategoryClicked("Fasilitas"));
 
-        // Event Listener Tombol Beli Item
         if (buyPompaButton != null) buyPompaButton.onClick.AddListener(OnBuyPompaClicked);
         if (buyPelButton != null) buyPelButton.onClick.AddListener(OnBuyPelClicked);
 
-        // Update tampilan awal teks stok
         UpdateItemUI();
+    }
+
+    private void SetupHudButton(GameObject hudObj, UnityEngine.Events.UnityAction onClickAction)
+    {
+        if (hudObj == null) return;
+
+        Button btn = hudObj.GetComponent<Button>();
+        if (btn == null)
+        {
+            btn = hudObj.AddComponent<Button>();
+        }
+
+        btn.transition = Selectable.Transition.None;
+        btn.onClick.RemoveListener(onClickAction);
+        btn.onClick.AddListener(onClickAction);
+    }
+
+    private void CacheHudOriginalColors(GameObject hudObj, Dictionary<Graphic, Color> colorCache)
+    {
+        if (hudObj == null) return;
+        colorCache.Clear();
+
+        foreach (Graphic g in hudObj.GetComponentsInChildren<Graphic>(true))
+        {
+            if (g == null) continue;
+            if (hudPompaCountText != null && g.gameObject == hudPompaCountText.gameObject) continue;
+            if (hudPelCountText != null && g.gameObject == hudPelCountText.gameObject) continue;
+
+            colorCache[g] = g.color;
+        }
+    }
+
+    private void SetHudFaded(Dictionary<Graphic, Color> colorCache, bool faded)
+    {
+        foreach (var kvp in colorCache)
+        {
+            Graphic g = kvp.Key;
+            if (g == null) continue;
+
+            Color orig = kvp.Value;
+            if (faded)
+            {
+                g.color = new Color(
+                    orig.r * fadedTintMultiplier,
+                    orig.g * fadedTintMultiplier,
+                    orig.b * fadedTintMultiplier,
+                    orig.a * fadedAlphaMultiplier
+                );
+            }
+            else
+            {
+                g.color = orig;
+            }
+        }
+    }
+
+    // --- KLIK TOMBOL HUD POMPA ---
+    public void OnPompaHudClicked()
+    {
+        if (jumlahPompa <= 0)
+        {
+            Debug.LogWarning("[HUD] Stok Pompa kosong!");
+            return;
+        }
+
+        isPompaSelected = !isPompaSelected;
+        SetHudFaded(pompaOriginalColors, isPompaSelected);
+
+        if (isPompaSelected && isPelSelected)
+        {
+            isPelSelected = false;
+            SetHudFaded(pelOriginalColors, false);
+        }
+    }
+
+    // --- KLIK TOMBOL HUD PEL ---
+    public void OnPelHudClicked()
+    {
+        if (jumlahPel <= 0)
+        {
+            Debug.LogWarning("[HUD] Stok Kain Pel kosong!");
+            return;
+        }
+
+        if (Day1IntroController.Instance != null &&
+            Day1IntroController.Instance.IsTutorialActive &&
+            Day1IntroController.Instance.CurrentTutorialStep == 16)
+        {
+            isPelSelected = true;
+            isPompaSelected = false;
+            SetHudFaded(pelOriginalColors, true);
+            SetHudFaded(pompaOriginalColors, false);
+
+            Day1IntroController.Instance.OnPelHudClickedInTutorial();
+            return;
+        }
+
+        isPelSelected = !isPelSelected;
+        SetHudFaded(pelOriginalColors, isPelSelected);
+
+        if (isPelSelected && isPompaSelected)
+        {
+            isPompaSelected = false;
+            SetHudFaded(pompaOriginalColors, false);
+        }
+    }
+
+    public void DeselectAllTools()
+    {
+        isPompaSelected = false;
+        isPelSelected = false;
+        SetHudFaded(pompaOriginalColors, false);
+        SetHudFaded(pelOriginalColors, false);
+    }
+
+    private void AttachToMainArea(GameObject target)
+    {
+        if (target == null || gameplayArea == null) return;
+
+        if (!target.transform.IsChildOf(gameplayArea))
+        {
+            target.transform.SetParent(gameplayArea, true);
+        }
+
+        if (target.transform.parent == gameplayArea)
+        {
+            target.transform.SetAsLastSibling();
+        }
+    }
+
+    private void Update()
+    {
+        if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.K))
+        {
+            ToggleShop();
+        }
     }
 
     private void UpdateItemUI()
     {
-        if (pompaCountText != null) pompaCountText.text = $"Pompa: {jumlahPompa}";
-        if (pelCountText != null) pelCountText.text = $"Pel: {jumlahPel}";
+        if (pompaCountText != null) pompaCountText.text = "Pompa: " + jumlahPompa;
+        if (pelCountText != null) pelCountText.text = "Pel: " + jumlahPel;
+
+        if (hudPompaCountText != null) hudPompaCountText.text = jumlahPompa.ToString();
+        if (hudPelCountText != null) hudPelCountText.text = jumlahPel.ToString();
     }
 
     private void OnCategoryClicked(string categoryName)
     {
-        Debug.Log($"[SHOP] Kategori dipilih: {categoryName}");
+        Debug.Log("[SHOP] Kategori dipilih: " + categoryName);
     }
 
     public void ToggleShop()
     {
         isOpen = !isOpen;
+
+        if (Day1IntroController.Instance != null)
+        {
+            if (isOpen)
+            {
+                Day1IntroController.Instance.OnShopOpeningStartedInTutorial();
+            }
+            else
+            {
+                Day1IntroController.Instance.OnShopClosingStartedInTutorial();
+            }
+        }
 
         Vector2 targetShopPos = isOpen ? shownPosition : peekPosition;
         Vector2 targetGameAreaPos = isOpen ? shiftedGameAreaPos : normalGameAreaPos;
@@ -115,7 +315,7 @@ public class ShopPanelUI : MonoBehaviour
 
         while (elapsedTime < slideDuration)
         {
-            elapsedTime += Time.deltaTime;
+            elapsedTime += Time.unscaledDeltaTime;
             float t = Mathf.SmoothStep(0f, 1f, elapsedTime / slideDuration);
 
             if (shopPanelRect != null)
@@ -134,9 +334,20 @@ public class ShopPanelUI : MonoBehaviour
 
         if (shopPanelRect != null) shopPanelRect.anchoredPosition = targetShopPos;
         if (gameplayArea != null) gameplayArea.anchoredPosition = targetGameAreaPos;
+
+        if (Day1IntroController.Instance != null)
+        {
+            if (isOpen)
+            {
+                Day1IntroController.Instance.OnShopFullyOpenedInTutorial();
+            }
+            else
+            {
+                Day1IntroController.Instance.OnShopFullyClosedInTutorial();
+            }
+        }
     }
 
-    // --- LOGIKA PEMBELIAN POMPA ---
     public void OnBuyPompaClicked()
     {
         if (CoinManager.Instance == null)
@@ -149,15 +360,14 @@ public class ShopPanelUI : MonoBehaviour
         {
             jumlahPompa++;
             UpdateItemUI();
-            Debug.Log($"[SHOP] Berhasil beli Pompa! Stok Pompa: {jumlahPompa}");
+            Debug.Log("[SHOP] Berhasil beli Pompa! Stok Pompa: " + jumlahPompa);
         }
         else
         {
-            Debug.LogWarning($"[SHOP] Koin tidak cukup untuk membeli Pompa! Butuh: {hargaPompa}");
+            Debug.LogWarning("[SHOP] Koin tidak cukup untuk membeli Pompa! Butuh: " + hargaPompa);
         }
     }
 
-    // --- LOGIKA PEMBELIAN PEL ---
     public void OnBuyPelClicked()
     {
         if (CoinManager.Instance == null)
@@ -170,15 +380,19 @@ public class ShopPanelUI : MonoBehaviour
         {
             jumlahPel++;
             UpdateItemUI();
-            Debug.Log($"[SHOP] Berhasil beli Kain Pel! Stok Pel: {jumlahPel}");
+            Debug.Log("[SHOP] Berhasil beli Kain Pel! Stok Pel: " + jumlahPel);
+
+            if (Day1IntroController.Instance != null)
+            {
+                Day1IntroController.Instance.OnPelBoughtInTutorial();
+            }
         }
         else
         {
-            Debug.LogWarning($"[SHOP] Koin tidak cukup untuk membeli Kain Pel! Butuh: {hargaPel}");
+            Debug.LogWarning("[SHOP] Koin tidak cukup untuk membeli Kain Pel! Butuh: " + hargaPel);
         }
     }
 
-    // --- INTEGRASI KE TOILET DROP TARGET ---
     public bool HasPel() => jumlahPel > 0;
     public bool HasPompa() => jumlahPompa > 0;
 
@@ -187,6 +401,8 @@ public class ShopPanelUI : MonoBehaviour
         if (jumlahPel > 0)
         {
             jumlahPel--;
+            isPelSelected = false;
+            SetHudFaded(pelOriginalColors, false);
             UpdateItemUI();
             Debug.Log("[SHOP] Kain Pel digunakan! Stok tersisa: " + jumlahPel);
         }
@@ -197,6 +413,8 @@ public class ShopPanelUI : MonoBehaviour
         if (jumlahPompa > 0)
         {
             jumlahPompa--;
+            isPompaSelected = false;
+            SetHudFaded(pompaOriginalColors, false);
             UpdateItemUI();
             Debug.Log("[SHOP] Pompa Toilet digunakan! Stok tersisa: " + jumlahPompa);
         }

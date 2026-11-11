@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using System.Collections;
 
 public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
@@ -25,7 +26,28 @@ public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
         if (ikonKoin != null)
         {
             ikonKoin.SetActive(false);
+            PasangClickerPadaKoin();
         }
+    }
+
+    private void PasangClickerPadaKoin()
+    {
+        if (ikonKoin == null) return;
+
+        // Pastikan Image pada koin aktif menangkap raycast
+        Image imgKoin = ikonKoin.GetComponent<Image>();
+        if (imgKoin != null)
+        {
+            imgKoin.raycastTarget = true;
+        }
+
+        // Pasangkan penangkap klik khusus ke GameObject ikonKoin
+        NPCCoinChildClicker clicker = ikonKoin.GetComponent<NPCCoinChildClicker>();
+        if (clicker == null)
+        {
+            clicker = ikonKoin.AddComponent<NPCCoinChildClicker>();
+        }
+        clicker.mainHandler = this;
     }
 
     // Fungsi ini dipanggil HANYA KETIKA NPC KELUAR DARI TOILET
@@ -43,6 +65,9 @@ public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
             canvasGroup.alpha = 1f;
             canvasGroup.blocksRaycasts = true;
         }
+
+        // Pastikan penangkap klik pada koin terkonfigurasi
+        PasangClickerPadaKoin();
 
         if (isMahasiswa)
         {
@@ -108,7 +133,13 @@ public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
             movement.HentikanPergerakan();
         }
 
-        // 4. Memudar dan hancur
+        // 4. NOTIFIKASI TUTORIAL DAY 1 (Panggil Step 6 ketika koin di-klik pada Step 5)
+        if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive)
+        {
+            Day1IntroController.Instance.OnCoinCollectedInTutorial();
+        }
+
+        // 5. Memudar dan hancur
         StartCoroutine(FadeOutDanHancur());
     }
 
@@ -118,10 +149,25 @@ public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
 
         while (canvasGroup != null && canvasGroup.alpha > 0f)
         {
-            canvasGroup.alpha -= Time.deltaTime * kecepatanFade;
+            // Menggunakan unscaledDeltaTime agar fade out berjalan walau Time.timeScale = 0 (Freeze)
+            canvasGroup.alpha -= Time.unscaledDeltaTime * kecepatanFade;
             yield return null;
         }
 
         Destroy(gameObject);
+    }
+}
+
+// Sub-class khusus meneruskan event klik dari ikonKoin ke NPCCoinHandler utama
+public class NPCCoinChildClicker : MonoBehaviour, IPointerClickHandler
+{
+    [HideInInspector] public NPCCoinHandler mainHandler;
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (mainHandler != null)
+        {
+            mainHandler.OnPointerClick(eventData);
+        }
     }
 }

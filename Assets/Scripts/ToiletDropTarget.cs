@@ -116,16 +116,18 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         CanvasGroup canvasGroup = npc.GetComponent<CanvasGroup>();
         if (canvasGroup != null)
         {
-            canvasGroup.alpha = 0f;
+            canvasGroup.alpha = 0.0f;
             canvasGroup.blocksRaycasts = false;
         }
 
-        // ----------------------------------------------------------------------------------
-        // PENAMBAHAN: Pemicu Tutorial Step 4 (Waktu Toilet) saat NPC berhasil masuk bilik
-        // ----------------------------------------------------------------------------------
-        if (Day1IntroController.Instance != null && timerSlider != null)
+        // PEMICU STEP 4: Lepas overlay Step 3 & panggil Step 4 setelah NPC berhasil masuk bilik
+        if (Day1IntroController.Instance != null)
         {
-            Day1IntroController.Instance.TriggerToiletTimerTutorial(timerSlider.gameObject);
+            Day1IntroController.Instance.ResumeBetweenSteps();
+            if (timerSlider != null)
+            {
+                Day1IntroController.Instance.TriggerToiletTimerTutorial(timerSlider.gameObject);
+            }
         }
 
         StartCoroutine(StartPoopingRoutine(npc, duration));
@@ -171,7 +173,6 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
                 damageToToilet = npcData.dirtDamage;
             }
 
-            // Suruh NPC berjalan keluar bilik dan berikan informasi koin
             NPCMovement npcMovement = npc.GetComponent<NPCMovement>();
             if (npcMovement != null)
             {
@@ -179,38 +180,61 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             }
         }
 
-        // Kurangi health toilet
-        currentToiletHealth -= damageToToilet;
-        if (currentToiletHealth < 0) currentToiletHealth = 0;
-
         currentUseCount++;
         isOccupied = false;
 
-        // PRIORITAS 1: Cek Mampet (Health habis / <= 0)
-        if (currentToiletHealth <= 0)
+        // PENANGANAN KHUSUS UJI COBA SETELAH STEP 8
+        if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTrialAfterStep8)
         {
-            isMampet = true;
-            if (stallImage != null && mampetStallSprite != null)
-            {
-                stallImage.sprite = mampetStallSprite;
-            }
-            Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
-        }
-        // PRIORITAS 2: Cek Kotor (Berdasarkan hitungan pemakaian / useCountToDirty)
-        else if (currentUseCount >= useCountToDirty)
-        {
+            Day1IntroController.Instance.ConsumeTrialStep8();
+            Day1IntroController.Instance.SetLastUsedToilet(gameObject); // Simpan bilik yang dipilih pemain
+            Day1IntroController.Instance.PrepareStep10();               // Persiapkan penanda untuk Step 10
+
+            // Ubah status toilet yang dituju menjadi KOTOR
             isDirty = true;
+            isMampet = false;
             if (stallImage != null && dirtyStallSprite != null)
             {
                 stallImage.sprite = dirtyStallSprite;
             }
-            Debug.LogWarning($"Bilik {gameObject.name} KOTOR! Beli Pel di Shop & swipe untuk membersihkan.");
+
+            Debug.LogWarning($"[STEP 8 TRIAL] Bilik {gameObject.name} otomatis KOTOR setelah dipakai!");
+
+            if (QueueManager.Instance != null)
+            {
+                QueueManager.Instance.SpawnSatuNPCSajaSetelahStep8(3f);
+            }
         }
         else
         {
-            if (stallImage != null && openDoorSprite != null)
+            // Logika Kerusakan Normal Gameplay
+            currentToiletHealth -= damageToToilet;
+            if (currentToiletHealth < 0) currentToiletHealth = 0;
+
+            if (currentToiletHealth <= 0)
             {
-                stallImage.sprite = openDoorSprite;
+                isMampet = true;
+                if (stallImage != null && mampetStallSprite != null)
+                {
+                    stallImage.sprite = mampetStallSprite;
+                }
+                Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
+            }
+            else if (currentUseCount >= useCountToDirty)
+            {
+                isDirty = true;
+                if (stallImage != null && dirtyStallSprite != null)
+                {
+                    stallImage.sprite = dirtyStallSprite;
+                }
+                Debug.LogWarning($"Bilik {gameObject.name} KOTOR! Beli Pel di Shop & swipe untuk membersihkan.");
+            }
+            else
+            {
+                if (stallImage != null && openDoorSprite != null)
+                {
+                    stallImage.sprite = openDoorSprite;
+                }
             }
         }
     }
@@ -220,21 +244,27 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     {
         if (isMampet && !isOccupied)
         {
-            // Syarat: Wajib punya minimal 1 Pompa di ShopPanelUI
-            if (ShopPanelUI.Instance != null && ShopPanelUI.Instance.HasPompa())
+            bool isPompaReady = ShopPanelUI.Instance != null && 
+                                ShopPanelUI.Instance.HasPompa() && 
+                                (ShopPanelUI.Instance.IsPompaSelected || (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive && Day1IntroController.Instance.CurrentTutorialStep == 16));
+
+            if (isPompaReady)
             {
                 currentClickCount++;
                 Debug.Log($"Memompa bilik {gameObject.name}... ({currentClickCount}/{maxClicksToClean})");
 
                 if (currentClickCount >= maxClicksToClean)
                 {
-                    ShopPanelUI.Instance.UsePompa();
+                    if (ShopPanelUI.Instance != null)
+                    {
+                        ShopPanelUI.Instance.UsePompa();
+                    }
                     CleanStall();
                 }
             }
             else
             {
-                Debug.LogWarning($"Gagal memompa bilik {gameObject.name}! Belum punya item Pompa. Beli dulu di Shop!");
+                Debug.LogWarning($"Gagal memompa bilik {gameObject.name}! Pilih item Pompa terlebih dahulu di HUD.");
             }
         }
     }
@@ -244,8 +274,11 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     {
         if (isDirty && !isMampet && !isOccupied)
         {
-            // Syarat: Wajib punya minimal 1 Pel di ShopPanelUI
-            if (ShopPanelUI.Instance != null && ShopPanelUI.Instance.HasPel())
+            bool isPelReady = ShopPanelUI.Instance != null && 
+                              ShopPanelUI.Instance.HasPel() && 
+                              (ShopPanelUI.Instance.IsPelSelected || (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive && Day1IntroController.Instance.CurrentTutorialStep == 17));
+
+            if (isPelReady)
             {
                 float moveDelta = eventData.delta.magnitude;
 
@@ -253,7 +286,6 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
                 {
                     currentSwipeProgress += moveDelta;
 
-                    // Tampilkan slider sebagai indikator progres bersih-bersih
                     if (timerSlider != null)
                     {
                         timerSlider.gameObject.SetActive(true);
@@ -264,14 +296,17 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
 
                     if (currentSwipeProgress >= requiredSwipeDistance)
                     {
-                        ShopPanelUI.Instance.UsePel();
+                        if (ShopPanelUI.Instance != null)
+                        {
+                            ShopPanelUI.Instance.UsePel();
+                        }
                         CleanStall();
                     }
                 }
             }
             else
             {
-                Debug.LogWarning($"Gagal mengepel bilik {gameObject.name}! Belum punya item Pel. Beli dulu di Shop!");
+                Debug.LogWarning($"Gagal mengepel bilik {gameObject.name}! Pilih item Pel terlebih dahulu di HUD.");
             }
         }
     }
@@ -295,6 +330,12 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         if (stallImage != null && openDoorSprite != null)
         {
             stallImage.sprite = openDoorSprite;
+        }
+
+        // Pemicu otomatis dari Step 17 ke Step 18 saat toilet selesai dibersihkan
+        if (Day1IntroController.Instance != null && Day1IntroController.Instance.CurrentTutorialStep == 17)
+        {
+            Day1IntroController.Instance.OnToiletCleanedInTutorial();
         }
 
         Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan dan siap digunakan kembali!");

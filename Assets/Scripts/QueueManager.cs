@@ -47,7 +47,7 @@ public class QueueManager : MonoBehaviour
     {
         while (autoSpawnEnabled)
         {
-            // TAHAN AUTO SPAWN SELAMA MODE TUTORIAL AKTIF
+            // TAHAN AUTO SPAWN SELAMA MODE TUTORIAL / UJI COBA AKTIF
             while (isTutorialMode)
             {
                 yield return null;
@@ -62,7 +62,6 @@ public class QueueManager : MonoBehaviour
         }
     }
 
-    // Dipanggil khusus oleh Day1IntroController setelah intro 3 detik selesai
     public void SpawnNPCKhususTutorial()
     {
         if (activeNPCs.Count == 0)
@@ -109,18 +108,60 @@ public class QueueManager : MonoBehaviour
         UpdateQueuePositions();
     }
 
-    // DISESUAIKAN: Mengirimkan seluruh GameObject NPC ke Day1IntroController
     public void TriggerTutorialIfFirstNPC(GameObject npc)
     {
         if (!hasTriggeredDay1Tutorial && day1IntroController != null)
         {
             hasTriggeredDay1Tutorial = true;
-            // Mengirimkan GameObject NPC agar Day1IntroController bisa mengatur highlight multi-step (Bar, Badan NPC, dan Toilet)
             day1IntroController.ShowPatienceBarTutorial(npc);
+        }
+        else if (day1IntroController != null)
+        {
+            // Pemicu Step 8 saat NPC kedua sampai di slot antrean
+            day1IntroController.TriggerDayProgressTutorialIfReady();
+
+            // Pemicu Step 10 saat NPC ke-3 sampai di Slot 1 antrean
+            day1IntroController.TriggerStep10TutorialIfReady();
         }
     }
 
-    // PANGGIL FUNGSI INI KETIKA SELURUH TAHAPAN TUTORIAL DAY 1 SUDAH SELESAI
+    public void SpawnSatuNPCSajaSetelahStep8(float delay = 3f)
+    {
+        StartCoroutine(SpawnSatuNPCDelayedRoutine(delay));
+    }
+
+    private IEnumerator SpawnSatuNPCDelayedRoutine(float delay)
+    {
+        // Kunci mode tutorial tetap aktif agar auto-spawn acak tidak berjalan sendiri
+        isTutorialMode = true; 
+
+        // Jeda 3 detik sebelum NPC baru di-spawn
+        yield return new WaitForSeconds(delay);
+
+        // Spawn 1 NPC ke-3 yang berjalan menuju Slot 1
+        SpawnNPC();
+    }
+
+    // --- JEDA 2 DETIK SEBELUM SPAWNING NORMAL SETELAH TUTORIAL (STEP 18) SELESAI ---
+    public void StartNormalSpawning(float delay = 2f)
+    {
+        StartCoroutine(StartNormalSpawningRoutine(delay));
+    }
+
+    private IEnumerator StartNormalSpawningRoutine(float delay)
+    {
+        // Tunggu 2 detik setelah tutorial selesai
+        yield return new WaitForSeconds(delay);
+
+        isTutorialMode = false;
+
+        // Spawn 1 NPC pertama untuk memulainya jika slot antrean masih ada yang kosong
+        if (activeNPCs.Count < queueSlots.Count)
+        {
+            SpawnNPC();
+        }
+    }
+
     public void SelesaiTutorialMode()
     {
         isTutorialMode = false;

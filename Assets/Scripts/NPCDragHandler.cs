@@ -10,7 +10,6 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     private Transform originalParent;
     private Canvas parentCanvas;
 
-    // Referensi komponen tambahan
     private NPCPatience patienceScript;
     private NPCMovement movementScript;
 
@@ -20,19 +19,18 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
         canvasGroup = GetComponent<CanvasGroup>();
         parentCanvas = GetComponentInParent<Canvas>();
         
-        // Mengambil komponen saat inisialisasi
         patienceScript = GetComponent<NPCPatience>();
         movementScript = GetComponent<NPCMovement>();
     }
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        // Jika script dimatikan dari luar, hentikan proses drag
         if (!enabled) return;
 
+        // PENGAMAN TUTORIAL: Cegah NPC diseret jika tutorial aktif dan BUKAN Step 3
+        if (Day1IntroController.Instance != null && !Day1IntroController.Instance.CanDragNPC) return;
+
         if (movementScript != null) movementScript.isBeingDragged = true;
-        
-        // Hentikan timer kesabaran saat mulai ditarik
         if (patienceScript != null) patienceScript.SetStatusDrag(true);
 
         originalPosition = rectTransform.position;
@@ -44,22 +42,27 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
 
     public void OnDrag(PointerEventData eventData)
     {
-        // Ikuti pergerakan kursor/sentuhan layar
+        if (!enabled) return;
+
+        // PENGAMAN TUTORIAL: Abaikan pergerakan drag jika CanDragNPC bernilai false
+        if (Day1IntroController.Instance != null && !Day1IntroController.Instance.CanDragNPC) return;
+
         rectTransform.anchoredPosition += eventData.delta / parentCanvas.scaleFactor;
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
-        // Kembalikan blok raycast dan transparansi
+        if (!enabled) return;
+
+        // PENGAMAN TUTORIAL: Abaikan pelepasan drag jika CanDragNPC bernilai false
+        if (Day1IntroController.Instance != null && !Day1IntroController.Instance.CanDragNPC) return;
+
         canvasGroup.blocksRaycasts = true;
         canvasGroup.alpha = 1.0f;
 
         if (movementScript != null) movementScript.isBeingDragged = false;
-        
-        // Lanjutkan timer kesabaran setelah dilepas
         if (patienceScript != null) patienceScript.SetStatusDrag(false);
 
-        // Jika tidak di-drop di atas bilik toilet yang valid, kembalikan ke antrean
         if (transform.parent == originalParent)
         {
             rectTransform.position = originalPosition;

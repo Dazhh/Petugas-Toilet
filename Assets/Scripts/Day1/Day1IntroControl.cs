@@ -14,43 +14,97 @@ public class Day1IntroController : MonoBehaviour
     [SerializeField] private float fadeDuration = 0.5f;
 
     [Header("Tutorial Text References (Sesuai Hierarchy)")]
-    [SerializeField] private GameObject textindikator;     // Step 1: "Indikator Kesabaran..."
-    [SerializeField] private GameObject textdragndrop;     // Step 2 & 3: "Tahan dan tarik..."
-    [SerializeField] private GameObject textwaktu;         // Step 4: "Waktu penggunaan toilet"
-    [SerializeField] private GameObject textkeluartoilet;  // Step 5: "Tekan pengguna toilet..."
-    [SerializeField] private GameObject textkoin;          // Step 6: "Koin yang kamu punya sekarang"
+    [SerializeField] private GameObject textindikator;
+    [SerializeField] private GameObject textdragndrop;
+    [SerializeField] private GameObject textwaktu;
+    [SerializeField] private GameObject textkeluartoilet;
+    [SerializeField] private GameObject textkoin;
+    [SerializeField] private GameObject textdayprogress;
+    [SerializeField] private GameObject texttersumbat;
+    [SerializeField] private GameObject textshop;
+    [SerializeField] private GameObject textbelipompa;
+    [SerializeField] private GameObject texttutupshop;
+    [SerializeField] private GameObject textstep15;        // Step 15: "Lihat item pel bertambah 1"
+    [SerializeField] private GameObject textstep16;        // Step 16: "Klik pel untuk menggunakannya"
+    [SerializeField] private GameObject textstep17;        // Step 17: "Usap pada toilet yang bocor..."
+    [SerializeField] private GameObject textstep18;        // Step 18: "Toilet sudah dibersihkan"
 
     [Header("Manual Highlight Frames (Sesuai Hierarchy)")]
-    [SerializeField] private GameObject tutorialPanel;         // TutorPanel (Overlay Hitam Fullscreen)
-    [SerializeField] private GameObject highlightFrame;        // Step 1: PatienceBAR
-    [SerializeField] private GameObject highlightNPC;          // Step 2 & 3: NPC
-    [SerializeField] private GameObject highlightToilet;       // Step 3: Bilik Toilet
-    [SerializeField] private GameObject guideLine;             // Step 3: Garis Titik-titik
-    [SerializeField] private GameObject highlightToiletbar;    // Step 4: Bar Waktu Toilet
-    [SerializeField] private GameObject highlightKeluarToilet; // Step 5: Kotak Putih (NPC + Koin)
-    [SerializeField] private GameObject highlightUIKoin;       // Step 6: Slot Baru (Highlight UI Koin Kanan Atas)
+    [SerializeField] private GameObject tutorialPanel;
+    [SerializeField] private GameObject highlightFrame;
+    [SerializeField] private GameObject highlightNPC;
+    [SerializeField] private GameObject highlightToilet;
+    [SerializeField] private GameObject guideLine;
+    [SerializeField] private GameObject highlightToiletbar;
+    [SerializeField] private GameObject highlightKeluarToilet;
+    [SerializeField] private GameObject highlightUIKoin;
+    [SerializeField] private GameObject highlightDayProgress;
+    [SerializeField] private GameObject highlightShop;
+    [SerializeField] private GameObject highlightPompa;
+    [SerializeField] private GameObject highlightCloseShop;
+    [SerializeField] private GameObject highlightToolsHUD;
+    [SerializeField] private GameObject shopButtonUI;
+    [SerializeField] private GameObject pelItemUI;
+    [SerializeField] private GameObject buyPelButtonUI;
+    [SerializeField] private GameObject pompaHudUI;
+    [SerializeField] private GameObject pelHudUI;
     [SerializeField] private GameObject CoinText;
-    [SerializeField] private GameObject firstToiletUI;         // Toilet 1 (Paling Kiri)
+    [SerializeField] private GameObject firstToiletUI;
+    [SerializeField] private GameObject dayProgressBarUI;
 
-    [Header("Settings")]
+    [Header("Settings & Tuning Text Step 10 - 18")]
     [SerializeField] private float delayBeforeShow = 0.2f;
+    [Tooltip("Batas maksimal jarak geser (piksel) yang masih dianggap sebagai klik/tap murni.")]
+    [SerializeField] private float maxClickDragThreshold = 30f;
+    [Tooltip("Jarak tinggi celah teks (piksel UI) di atas bingkai highlight toilet.")]
+    [SerializeField] private float textGapAboveHighlight = 20f;
+    [Tooltip("Durasi teks Step 18 muncul sebelum otomatis hilang dan masuk ke gameplay normal.")]
+    [SerializeField] private float step18TextDuration = 1.0f;
 
+    private Vector2 pointerDownPosition;
     private bool isTutorialActive = false;
-    private int tutorialStep = 0; // 1-3 = Onboarding NPC, 4 = Toilet Timer, 5 = Coin Drop, 6 = Coins UI
+    private int tutorialStep = 0;
 
-    private bool hasTriggeredToiletTimerTutorial = false; // Step 4 Pengaman (1x saja)
-    private bool hasTriggeredCoinTutorial = false;        // Step 5 Pengaman (1x saja)
+    private bool hasTriggeredToiletTimerTutorial = false;
+    private bool hasTriggeredCoinTutorial = false;
+    private bool hasTriggeredDayProgressTutorial = false;
+    private bool isWaitingForSecondNPC = false;
+
+    private bool isTrialAfterStep8 = false;
+    private bool isWaitingForStep10NPC = false;
+    private bool hasTriggeredStep10Tutorial = false;
+    private bool isWaitingForShopOpen = false;
+    private bool isWaitingForShopClose = false;
+    private GameObject lastUsedToilet;
 
     private GameObject currentNPC;
     private GameObject currentPatienceBar;
+    private GameObject pompaCountHudUI;
+    private GameObject pelCountHudUI;
 
-    private List<(Canvas canvas, int oldOrder)> elevatedCanvases = new List<(Canvas, int)>();
+    private struct ElevatedCanvasData
+    {
+        public Canvas canvas;
+        public int oldOrder;
+        public bool overrideWasOn;
+        public GraphicRaycaster raycaster;
+        public bool addedCanvas;
+        public bool addedRaycaster;
+        public GameObject ownerObject;
+    }
+
+    private List<ElevatedCanvasData> elevatedCanvases = new List<ElevatedCanvasData>();
 
     public bool IsTutorialActive => isTutorialActive;
+    public int CurrentTutorialStep => tutorialStep;
+    public bool IsTrialAfterStep8 => isTrialAfterStep8;
+    public bool CanDragNPC => !isTutorialActive || tutorialStep == 3;
 
     private void Awake()
     {
         Instance = this;
+        ResolveHudReferences();
+        EnsureHudBehindOverlays();
     }
 
     private void Start()
@@ -58,14 +112,163 @@ public class Day1IntroController : MonoBehaviour
         ResetAllElements();
         if (tutorialPanel != null) tutorialPanel.SetActive(false);
 
+        if (ShopPanelUI.Instance != null)
+        {
+            if (shopButtonUI == null && ShopPanelUI.Instance.shopToggleButton != null)
+            {
+                shopButtonUI = ShopPanelUI.Instance.shopToggleButton.gameObject;
+            }
+            if (buyPelButtonUI == null && ShopPanelUI.Instance.BuyPelButton != null)
+            {
+                buyPelButtonUI = ShopPanelUI.Instance.BuyPelButton.gameObject;
+            }
+            if (pelItemUI == null)
+            {
+                pelItemUI = FindPelItemCard();
+            }
+        }
+
+        ResolveHudReferences();
+        EnsureHudBehindOverlays();
+
+        // Kunci klik tombol Shop tanpa merubah warna hijau tombol (tanpa pudar/hitam)
+        SetShopButtonInteractable(false);
+
         StartCoroutine(PlayDay1Intro());
+    }
+
+    // Mengunci/membuka fitur klik tombol Shop tanpa merubah warna visual tombol
+    private void SetShopButtonInteractable(bool canClick)
+    {
+        if (shopButtonUI != null)
+        {
+            Button btn = shopButtonUI.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.enabled = canClick;
+                btn.interactable = true; // Tetap true agar Unity tidak menerapkan Disabled Tint (hitam)
+            }
+        }
+
+        if (ShopPanelUI.Instance != null && ShopPanelUI.Instance.shopToggleButton != null)
+        {
+            ShopPanelUI.Instance.shopToggleButton.enabled = canClick;
+            ShopPanelUI.Instance.shopToggleButton.interactable = true;
+        }
+    }
+
+    private void ResolveHudReferences()
+    {
+        if (ShopPanelUI.Instance != null)
+        {
+            if (pompaHudUI == null && ShopPanelUI.Instance.pompaHudObject != null)
+            {
+                pompaHudUI = ShopPanelUI.Instance.pompaHudObject;
+            }
+            if (pelHudUI == null && ShopPanelUI.Instance.pelHudObject != null)
+            {
+                pelHudUI = ShopPanelUI.Instance.pelHudObject;
+            }
+            if (pompaCountHudUI == null && ShopPanelUI.Instance.HudPompaCountObject != null)
+            {
+                pompaCountHudUI = ShopPanelUI.Instance.HudPompaCountObject;
+            }
+            if (pelCountHudUI == null && ShopPanelUI.Instance.HudPelCountObject != null)
+            {
+                pelCountHudUI = ShopPanelUI.Instance.HudPelCountObject;
+            }
+        }
+
+        if (pompaHudUI == null) pompaHudUI = GameObject.Find("PompaHUD");
+        if (pelHudUI == null) pelHudUI = GameObject.Find("PelHUD");
+        if (pompaCountHudUI == null) pompaCountHudUI = GameObject.Find("PompaHUDCountText");
+        if (pelCountHudUI == null) pelCountHudUI = GameObject.Find("PelHUDCountText");
+    }
+
+    private void EnsureHudBehindOverlays()
+    {
+        SetObjectBehindOverlays(pompaHudUI);
+        SetObjectBehindOverlays(pelHudUI);
+        SetObjectBehindOverlays(pompaCountHudUI);
+        SetObjectBehindOverlays(pelCountHudUI);
+    }
+
+    private void SetObjectBehindOverlays(GameObject target)
+    {
+        if (target == null) return;
+
+        Transform overlayParent = day1Panel != null
+            ? day1Panel.transform.parent
+            : (tutorialPanel != null ? tutorialPanel.transform.parent : null);
+
+        if (overlayParent != null && target.transform.parent != overlayParent)
+        {
+            target.transform.SetAsLastSibling();
+
+            Transform container = target.transform.parent;
+            while (container != null && container.parent != overlayParent)
+            {
+                container = container.parent;
+            }
+
+            if (container != null)
+            {
+                MoveBehindPanel(container.gameObject, tutorialPanel);
+                MoveBehindPanel(container.gameObject, day1Panel);
+            }
+            return;
+        }
+
+        target.transform.SetAsFirstSibling();
+        MoveBehindPanel(target, tutorialPanel);
+        MoveBehindPanel(target, day1Panel);
+    }
+
+    private void MoveBehindPanel(GameObject target, GameObject overlayPanel)
+    {
+        if (target == null || overlayPanel == null) return;
+        if (target.transform.parent != overlayPanel.transform.parent) return;
+
+        int targetIndex = target.transform.GetSiblingIndex();
+        int panelIndex = overlayPanel.transform.GetSiblingIndex();
+
+        if (targetIndex > panelIndex)
+        {
+            target.transform.SetSiblingIndex(panelIndex);
+        }
     }
 
     private void Update()
     {
-        if (isTutorialActive && Input.GetMouseButtonDown(0))
+        if (!isTutorialActive) return;
+
+        if (tutorialStep == 12 || tutorialStep == 14)
         {
-            AdvanceTutorialStep();
+            if (Input.GetKeyDown(KeyCode.K))
+            {
+                if (ShopPanelUI.Instance != null)
+                {
+                    ShopPanelUI.Instance.ToggleShop();
+                }
+            }
+            return;
+        }
+
+        if (tutorialStep == 3 || tutorialStep == 5 || tutorialStep == 13 || tutorialStep == 16 || tutorialStep == 17 || tutorialStep == 18) return;
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            pointerDownPosition = Input.mousePosition;
+        }
+
+        if (Input.GetMouseButtonUp(0))
+        {
+            float dragDistance = Vector2.Distance(pointerDownPosition, Input.mousePosition);
+
+            if (dragDistance <= maxClickDragThreshold)
+            {
+                AdvanceTutorialStep();
+            }
         }
     }
 
@@ -74,6 +277,7 @@ public class Day1IntroController : MonoBehaviour
         Time.timeScale = 0f;
         day1Panel.SetActive(true);
         day1CanvasGroup.alpha = 1f;
+        ElevateObject(day1Panel, 90, false);
 
         yield return new WaitForSecondsRealtime(displayDuration);
 
@@ -86,6 +290,7 @@ public class Day1IntroController : MonoBehaviour
         }
 
         day1Panel.SetActive(false);
+        ClearElevatedCanvases();
         Time.timeScale = 1f;
 
         if (QueueManager.Instance != null)
@@ -94,7 +299,6 @@ public class Day1IntroController : MonoBehaviour
         }
     }
 
-    // --- STEP 1–3: TUTORIAL TARIK NPC ---
     public void ShowPatienceBarTutorial(GameObject npcGameObject)
     {
         StartCoroutine(ShowPatienceBarTutorialRoutine(npcGameObject));
@@ -180,34 +384,47 @@ public class Day1IntroController : MonoBehaviour
 
             if (guideLine != null) guideLine.SetActive(true);
         }
-        else if (tutorialStep == 3 || tutorialStep == 4)
+        else if (tutorialStep == 4)
         {
             ResumeBetweenSteps();
         }
-        else if (tutorialStep == 5)
+        else if (tutorialStep == 6 || tutorialStep == 7)
         {
-            // Setelah Step 5 diklik, resume game 1 detik lalu panggil Step 6
-            StartCoroutine(TriggerStep6Routine());
+            StartCoroutine(PrepareStep8Routine());
         }
-        else if (tutorialStep == 6)
+        else if (tutorialStep == 8)
         {
-            // Selesai seluruh Tutorial Day 1
-            EndFullTutorial();
+            ResumeBetweenSteps();
+            isTrialAfterStep8 = true;
+        }
+        else if (tutorialStep == 10)
+        {
+            tutorialStep = 11;
+            ShowStep11PelTutorial();
+        }
+        else if (tutorialStep == 11)
+        {
+            tutorialStep = 12;
+            ShowStep12ShopTutorial();
+        }
+        else if (tutorialStep == 15)
+        {
+            tutorialStep = 16;
+            ShowStep16UsePelTutorial();
         }
     }
 
-    private void ResumeBetweenSteps()
+    public void ResumeBetweenSteps()
     {
         ResetAllElements();
         ClearElevatedCanvases();
 
-        tutorialPanel.SetActive(false);
+        if (tutorialPanel != null) tutorialPanel.SetActive(false);
         isTutorialActive = false;
         tutorialStep = 0;
         Time.timeScale = 1f;
     }
 
-    // --- STEP 4: TUTORIAL WAKTU TOILET ---
     public void TriggerToiletTimerTutorial(GameObject toiletProgressBar)
     {
         if (hasTriggeredToiletTimerTutorial) return;
@@ -242,12 +459,18 @@ public class Day1IntroController : MonoBehaviour
         ElevateObject(toiletProgressBar, 100);
     }
 
-    // --- STEP 5: TUTORIAL KELUAR TOILET (NPC & KOIN) ---
     public void TriggerCoinTutorial(GameObject npcGameObject)
     {
         if (hasTriggeredCoinTutorial) return;
 
         hasTriggeredCoinTutorial = true;
+
+        if (npcGameObject != null)
+        {
+            CanvasGroup cg = npcGameObject.GetComponent<CanvasGroup>();
+            if (cg != null) cg.blocksRaycasts = false;
+        }
+
         StartCoroutine(CoinTutorialRoutine(npcGameObject));
     }
 
@@ -257,9 +480,13 @@ public class Day1IntroController : MonoBehaviour
 
         if (npcGameObject == null) yield break;
 
+        currentNPC = npcGameObject;
         Time.timeScale = 0f;
         isTutorialActive = true;
         tutorialStep = 5;
+
+        CanvasGroup cg = npcGameObject.GetComponent<CanvasGroup>();
+        if (cg != null) cg.blocksRaycasts = true;
 
         ResetAllElements();
         tutorialPanel.SetActive(true);
@@ -279,6 +506,7 @@ public class Day1IntroController : MonoBehaviour
                 coinObj.SetActive(true);
                 Vector3 centerPos = (npcGameObject.transform.position + coinObj.transform.position) / 2f;
                 highlightKeluarToilet.transform.position = centerPos;
+                ElevateObject(coinObj, 100);
             }
             else
             {
@@ -289,45 +517,719 @@ public class Day1IntroController : MonoBehaviour
         }
     }
 
-    // --- STEP 6: TUTORIAL UI KOIN (POJOK KANAN ATAS) ---
+    public void OnCoinCollectedInTutorial()
+    {
+        if (tutorialStep == 5)
+        {
+            StartCoroutine(TriggerStep6Routine());
+        }
+    }
+
     private IEnumerator TriggerStep6Routine()
     {
-        // 1. Resume gameplay selama 1 detik setelah Step 5 diklik
         ResumeBetweenSteps();
 
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSecondsRealtime(1f);
 
-        // 2. Freeze game kembali & set Step 6
         Time.timeScale = 0f;
         isTutorialActive = true;
         tutorialStep = 6;
 
-        // 3. Reset All & tampilkan Overlay Hitam
         ResetAllElements();
         tutorialPanel.SetActive(true);
         ElevateObject(tutorialPanel, 90);
 
-        // 4. Tampilkan Teks Step 6 (Memakai slot textkoin)
         if (textkoin != null) textkoin.SetActive(true);
 
-        // 5. Tampilkan Highlight UI Koin Kanan Atas
         if (highlightUIKoin != null)
         {
             highlightUIKoin.SetActive(true);
             ElevateObject(highlightUIKoin, 100);
-            ElevateObject(CoinText, 102);
+            if (CoinText != null) ElevateObject(CoinText, 102);
+        }
+    }
+
+    private IEnumerator PrepareStep8Routine()
+    {
+        ResumeBetweenSteps();
+
+        yield return new WaitForSeconds(3f);
+
+        isWaitingForSecondNPC = true;
+
+        if (QueueManager.Instance != null)
+        {
+            QueueManager.Instance.SpawnNPC();
+        }
+    }
+
+    public void TriggerDayProgressTutorialIfReady()
+    {
+        if (!isWaitingForSecondNPC || hasTriggeredDayProgressTutorial) return;
+
+        isWaitingForSecondNPC = false;
+        hasTriggeredDayProgressTutorial = true;
+        StartCoroutine(DayProgressTutorialRoutine());
+    }
+
+    private IEnumerator DayProgressTutorialRoutine()
+    {
+        yield return new WaitForSeconds(0.1f);
+
+        Time.timeScale = 0f;
+        isTutorialActive = true;
+        tutorialStep = 8;
+
+        ResetAllElements();
+        tutorialPanel.SetActive(true);
+        ElevateObject(tutorialPanel, 90);
+
+        if (textdayprogress != null)
+        {
+            textdayprogress.SetActive(true);
+        }
+
+        if (dayProgressBarUI == null)
+        {
+            dayProgressBarUI = GameObject.Find("DayProggres");
+            if (dayProgressBarUI == null)
+            {
+                dayProgressBarUI = GameObject.Find("DayProgress");
+            }
+        }
+
+        if (highlightDayProgress != null)
+        {
+            highlightDayProgress.SetActive(true);
+            ElevateObject(highlightDayProgress, 95);
+        }
+
+        if (dayProgressBarUI != null)
+        {
+            ElevateObject(dayProgressBarUI, 100);
+        }
+    }
+
+    public void ConsumeTrialStep8()
+    {
+        isTrialAfterStep8 = false;
+    }
+
+    public void SetLastUsedToilet(GameObject toiletObj)
+    {
+        lastUsedToilet = toiletObj;
+    }
+
+    public void PrepareStep10()
+    {
+        isWaitingForStep10NPC = true;
+    }
+
+    public void TriggerStep10TutorialIfReady()
+    {
+        if (!isWaitingForStep10NPC || hasTriggeredStep10Tutorial) return;
+
+        isWaitingForStep10NPC = false;
+        hasTriggeredStep10Tutorial = true;
+        StartCoroutine(Step10TutorialRoutine());
+    }
+
+    private IEnumerator Step10TutorialRoutine()
+    {
+        yield return new WaitForSeconds(0.1f);
+
+        Time.timeScale = 0f;
+        isTutorialActive = true;
+        tutorialStep = 10;
+
+        ResetAllElements();
+        tutorialPanel.SetActive(true);
+        ElevateObject(tutorialPanel, 90);
+
+        if (highlightToilet != null && lastUsedToilet != null)
+        {
+            highlightToilet.SetActive(true);
+            highlightToilet.transform.position = lastUsedToilet.transform.position;
+            ElevateObject(highlightToilet, 95);
+        }
+
+        if (lastUsedToilet != null)
+        {
+            ElevateObject(lastUsedToilet, 100);
+        }
+
+        if (texttersumbat != null)
+        {
+            texttersumbat.SetActive(true);
+            SetTutorialTextContent(texttersumbat, "Ketika dipakai\ntoilet bisa\nkotor");
+            PositionTextAboveToilet();
+        }
+    }
+
+    private void ShowStep11PelTutorial()
+    {
+        if (texttersumbat != null)
+        {
+            SetTutorialTextContent(texttersumbat, "Untuk mengatasinya, kita\nperlu kain pel");
+            PositionTextAboveToilet();
+        }
+    }
+
+    private void ShowStep12ShopTutorial()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+
+        ForceCleanTargetObject(currentNPC);
+        ForceCleanTargetObject(lastUsedToilet);
+        currentNPC = null;
+        currentPatienceBar = null;
+
+        isWaitingForShopOpen = true;
+
+        // Buka penguncian klik tombol Shop saat memasuki Step 12
+        SetShopButtonInteractable(true);
+
+        if (shopButtonUI == null && ShopPanelUI.Instance != null && ShopPanelUI.Instance.shopToggleButton != null)
+        {
+            shopButtonUI = ShopPanelUI.Instance.shopToggleButton.gameObject;
+        }
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            ElevateObject(tutorialPanel, 90);
+        }
+
+        if (highlightShop != null)
+        {
+            highlightShop.SetActive(true);
+            ElevateObject(highlightShop, 95);
+        }
+
+        if (shopButtonUI != null)
+        {
+            ElevateObject(shopButtonUI, 100);
+            shopButtonUI.transform.SetAsLastSibling();
+        }
+
+        if (textshop != null)
+        {
+            textshop.SetActive(true);
+            textshop.transform.SetAsLastSibling();
+        }
+    }
+
+    public void OnShopOpeningStartedInTutorial()
+    {
+        if (tutorialStep == 12 && isWaitingForShopOpen)
+        {
+            ResetAllElements();
+            ClearElevatedCanvases();
+            if (tutorialPanel != null) tutorialPanel.SetActive(false);
+
+            isTutorialActive = false;
+            tutorialStep = 0;
+            Time.timeScale = 1f;
+        }
+    }
+
+    public void OnShopFullyOpenedInTutorial()
+    {
+        if (isWaitingForShopOpen)
+        {
+            isWaitingForShopOpen = false;
+
+            Time.timeScale = 0f;
+            isTutorialActive = true;
+            tutorialStep = 13;
+            ShowStep13BeliPelTutorial();
+        }
+    }
+
+    private void ShowStep13BeliPelTutorial()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+
+        if (buyPelButtonUI == null && ShopPanelUI.Instance != null && ShopPanelUI.Instance.BuyPelButton != null)
+        {
+            buyPelButtonUI = ShopPanelUI.Instance.BuyPelButton.gameObject;
+        }
+
+        if (pelItemUI == null)
+        {
+            pelItemUI = FindPelItemCard();
+        }
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            ElevateObject(tutorialPanel, 90);
+        }
+
+        if (highlightPompa != null)
+        {
+            highlightPompa.SetActive(true);
+            ElevateObject(highlightPompa, 95, false);
+        }
+
+        if (pelItemUI != null && pelItemUI != buyPelButtonUI)
+        {
+            Button accidentalBtn = pelItemUI.GetComponent<Button>();
+            if (accidentalBtn != null) accidentalBtn.enabled = false;
+
+            ElevateObject(pelItemUI, 100, false);
+            pelItemUI.transform.SetAsLastSibling();
+        }
+
+        if (buyPelButtonUI != null)
+        {
+            ElevateObject(buyPelButtonUI, 100, true);
+            buyPelButtonUI.transform.SetAsLastSibling();
+        }
+
+        if (textbelipompa != null)
+        {
+            textbelipompa.SetActive(true);
+            textbelipompa.transform.SetAsLastSibling();
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    public void OnPelBoughtInTutorial()
+    {
+        if (tutorialStep == 13)
+        {
+            tutorialStep = 14;
+            ShowStep14CloseShopTutorial();
+        }
+    }
+
+    private void ShowStep14CloseShopTutorial()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+
+        isWaitingForShopClose = true;
+
+        if (shopButtonUI == null && ShopPanelUI.Instance != null && ShopPanelUI.Instance.shopToggleButton != null)
+        {
+            shopButtonUI = ShopPanelUI.Instance.shopToggleButton.gameObject;
+        }
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            ElevateObject(tutorialPanel, 90);
+        }
+
+        GameObject closeHighlightTarget = highlightCloseShop != null ? highlightCloseShop : highlightShop;
+        if (closeHighlightTarget != null)
+        {
+            closeHighlightTarget.SetActive(true);
+            ElevateObject(closeHighlightTarget, 95, false);
+        }
+
+        if (shopButtonUI != null)
+        {
+            ElevateObject(shopButtonUI, 100, true);
+            shopButtonUI.transform.SetAsLastSibling();
+        }
+
+        if (texttutupshop != null)
+        {
+            texttutupshop.SetActive(true);
+            texttutupshop.transform.SetAsLastSibling();
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    public void OnShopClosingStartedInTutorial()
+    {
+        if (tutorialStep == 14 && isWaitingForShopClose)
+        {
+            ResetAllElements();
+            ClearElevatedCanvases();
+            if (tutorialPanel != null) tutorialPanel.SetActive(false);
+
+            isTutorialActive = false;
+            tutorialStep = 0;
+            Time.timeScale = 1f;
+        }
+    }
+
+    public void OnShopFullyClosedInTutorial()
+    {
+        if (isWaitingForShopClose)
+        {
+            isWaitingForShopClose = false;
+
+            Time.timeScale = 0f;
+            isTutorialActive = true;
+            tutorialStep = 15;
+            ShowStep15ToolsHUDTutorial();
+        }
+    }
+
+    private void ShowStep15ToolsHUDTutorial()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+        ForceCleanTargetObject(lastUsedToilet);
+        ResolveHudReferences();
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            ElevateObject(tutorialPanel, 90);
+        }
+
+        if (highlightToolsHUD != null)
+        {
+            highlightToolsHUD.SetActive(true);
+            ElevateObject(highlightToolsHUD, 95, false);
+        }
+
+        if (pelHudUI != null)
+        {
+            pelHudUI.SetActive(true);
+            ElevateObject(pelHudUI, 100, false);
+        }
+
+        if (pelCountHudUI != null)
+        {
+            pelCountHudUI.SetActive(true);
+            ElevateObject(pelCountHudUI, 101, false);
+        }
+
+        if (textstep15 != null)
+        {
+            textstep15.SetActive(true);
+            textstep15.transform.SetAsLastSibling();
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    private void ShowStep16UsePelTutorial()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+        ResolveHudReferences();
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            ElevateObject(tutorialPanel, 90);
+        }
+
+        if (highlightToolsHUD != null)
+        {
+            highlightToolsHUD.SetActive(true);
+            ElevateObject(highlightToolsHUD, 95, false);
+        }
+
+        if (pelHudUI != null)
+        {
+            pelHudUI.SetActive(true);
+            ElevateObject(pelHudUI, 100, true);
+        }
+
+        if (pelCountHudUI != null)
+        {
+            pelCountHudUI.SetActive(true);
+            ElevateObject(pelCountHudUI, 101, false);
+        }
+
+        if (textstep16 != null)
+        {
+            textstep16.SetActive(true);
+            textstep16.transform.SetAsLastSibling();
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    public void OnPelHudClickedInTutorial()
+    {
+        if (tutorialStep == 16)
+        {
+            tutorialStep = 17;
+            ShowStep17TapToiletTutorial();
+        }
+    }
+
+    private void ShowStep17TapToiletTutorial()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+        ResolveHudReferences();
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            ElevateObject(tutorialPanel, 90);
+        }
+
+        if (highlightToilet != null && lastUsedToilet != null)
+        {
+            highlightToilet.SetActive(true);
+            highlightToilet.transform.position = lastUsedToilet.transform.position;
+            ElevateObject(highlightToilet, 95, false);
+        }
+
+        if (lastUsedToilet != null)
+        {
+            ElevateObject(lastUsedToilet, 100, true);
+        }
+
+        if (highlightToolsHUD != null)
+        {
+            highlightToolsHUD.SetActive(true);
+            ElevateObject(highlightToolsHUD, 95, false);
+        }
+
+        if (pelHudUI != null)
+        {
+            pelHudUI.SetActive(true);
+            ElevateObject(pelHudUI, 100, false);
+        }
+
+        if (pelCountHudUI != null)
+        {
+            pelCountHudUI.SetActive(true);
+            ElevateObject(pelCountHudUI, 101, false);
+        }
+
+        if (textstep17 != null)
+        {
+            textstep17.SetActive(true);
+            textstep17.transform.SetAsLastSibling();
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    public void OnToiletCleanedInTutorial()
+    {
+        if (tutorialStep == 17)
+        {
+            tutorialStep = 18;
+            StartCoroutine(Step18ToiletCleanedRoutine());
+        }
+    }
+
+    private IEnumerator Step18ToiletCleanedRoutine()
+    {
+        ResetAllElements();
+        ClearElevatedCanvases();
+
+        ForceCleanTargetObject(lastUsedToilet);
+        ForceCleanTargetObject(pompaHudUI);
+        ForceCleanTargetObject(pelHudUI);
+        ForceCleanTargetObject(pompaCountHudUI);
+        ForceCleanTargetObject(pelCountHudUI);
+
+        if (ShopPanelUI.Instance != null)
+        {
+            ShopPanelUI.Instance.DeselectAllTools();
+        }
+
+        Time.timeScale = 1f;
+        isTutorialActive = true;
+
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(true);
+            Image bg = tutorialPanel.GetComponent<Image>();
+            if (bg != null) bg.enabled = false;
+        }
+
+        if (textstep18 != null)
+        {
+            textstep18.SetActive(true);
+            textstep18.transform.SetAsLastSibling();
+        }
+
+        Canvas.ForceUpdateCanvases();
+
+        yield return new WaitForSecondsRealtime(step18TextDuration);
+
+        if (textstep18 != null) textstep18.SetActive(false);
+
+        EndFullTutorial();
+    }
+
+    private GameObject FindPelItemCard()
+    {
+        if (ShopPanelUI.Instance == null) return null;
+
+        Transform shopRoot = ShopPanelUI.Instance.transform;
+
+        foreach (Transform t in shopRoot.GetComponentsInChildren<Transform>(true))
+        {
+            string txt = GetUITextString(t.gameObject);
+            if (!string.IsNullOrEmpty(txt) &&
+                (txt.Trim().Equals("pel", System.StringComparison.OrdinalIgnoreCase) ||
+                 txt.Trim().Equals("kain pel", System.StringComparison.OrdinalIgnoreCase)))
+            {
+                if (t.parent != null && t.parent != shopRoot && t.parent.GetComponent<Image>() != null)
+                {
+                    return t.parent.gameObject;
+                }
+                if (t.GetComponent<Image>() != null)
+                {
+                    return t.gameObject;
+                }
+            }
+        }
+
+        if (buyPelButtonUI != null)
+        {
+            RectTransform btnRect = buyPelButtonUI.GetComponent<RectTransform>();
+            if (btnRect != null)
+            {
+                Vector3 btnLocalPos = shopRoot.InverseTransformPoint(btnRect.position);
+                GameObject bestCandidate = null;
+                float closestVerticalDist = float.MaxValue;
+
+                foreach (Image img in shopRoot.GetComponentsInChildren<Image>(true))
+                {
+                    if (img == null) continue;
+                    GameObject go = img.gameObject;
+
+                    if (go == shopRoot.gameObject || go == buyPelButtonUI) continue;
+                    if (go.transform.IsChildOf(buyPelButtonUI.transform) || buyPelButtonUI.transform.IsChildOf(go.transform)) continue;
+                    if (go.GetComponent<Button>() != null) continue;
+
+                    RectTransform imgRect = img.GetComponent<RectTransform>();
+                    if (imgRect == null) continue;
+
+                    Vector3 imgLocalPos = shopRoot.InverseTransformPoint(imgRect.position);
+                    float dx = Mathf.Abs(imgLocalPos.x - btnLocalPos.x);
+                    float dy = imgLocalPos.y - btnLocalPos.y;
+
+                    if (dx < 150f && dy > 20f && dy < 450f && dy < closestVerticalDist)
+                    {
+                        closestVerticalDist = dy;
+                        bestCandidate = go;
+                    }
+                }
+
+                if (bestCandidate != null) return bestCandidate;
+            }
+        }
+
+        return null;
+    }
+
+    private string GetUITextString(GameObject go)
+    {
+        if (go == null) return null;
+
+        Text uiText = go.GetComponent<Text>();
+        if (uiText != null) return uiText.text;
+
+        Component tmpComp = go.GetComponent("TextMeshProUGUI");
+        if (tmpComp != null)
+        {
+            var textProp = tmpComp.GetType().GetProperty("text");
+            if (textProp != null) return textProp.GetValue(tmpComp) as string;
+        }
+
+        return null;
+    }
+
+    private void ForceCleanTargetObject(GameObject target)
+    {
+        if (target == null) return;
+
+        GraphicRaycaster raycaster = target.GetComponent<GraphicRaycaster>();
+        if (raycaster != null) DestroyImmediate(raycaster);
+
+        Canvas canvas = target.GetComponent<Canvas>();
+        if (canvas != null) DestroyImmediate(canvas);
+    }
+
+    private void SetTutorialTextContent(GameObject targetTextObj, string content)
+    {
+        if (targetTextObj == null) return;
+
+        Text uiText = targetTextObj.GetComponent<Text>();
+        if (uiText != null)
+        {
+            uiText.text = content;
+            uiText.alignment = TextAnchor.MiddleCenter;
+            uiText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            uiText.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        Component tmpComp = targetTextObj.GetComponent("TextMeshProUGUI");
+        if (tmpComp != null)
+        {
+            var textProp = tmpComp.GetType().GetProperty("text");
+            if (textProp != null) textProp.SetValue(tmpComp, content);
+
+            var alignmentProp = tmpComp.GetType().GetProperty("alignment");
+            if (alignmentProp != null)
+            {
+                try
+                {
+                    var enumType = alignmentProp.PropertyType;
+                    var centerVal = System.Enum.Parse(enumType, "Center");
+                    alignmentProp.SetValue(tmpComp, centerVal);
+                }
+                catch { }
+            }
+        }
+    }
+
+    private void PositionTextAboveToilet()
+    {
+        Canvas.ForceUpdateCanvases();
+
+        RectTransform textRect = texttersumbat.GetComponent<RectTransform>();
+        GameObject targetObj = (highlightToilet != null && highlightToilet.activeSelf)
+            ? highlightToilet
+            : lastUsedToilet;
+
+        if (textRect != null && targetObj != null)
+        {
+            RectTransform targetRect = targetObj.GetComponent<RectTransform>();
+
+            textRect.pivot = new Vector2(0.5f, 0.5f);
+
+            if (targetRect != null)
+            {
+                Vector3 targetWorldPos = targetRect.transform.position;
+                float targetHeightWorld = targetRect.rect.height * targetRect.lossyScale.y;
+                float topWorldY = targetWorldPos.y + (targetHeightWorld * (1f - targetRect.pivot.y));
+
+                float gap = textGapAboveHighlight * targetRect.lossyScale.y;
+
+                textRect.position = new Vector3(targetWorldPos.x, topWorldY + gap, targetWorldPos.z);
+            }
+            else
+            {
+                Vector3 targetWorldPos = targetObj.transform.position;
+                textRect.position = new Vector3(targetWorldPos.x, targetWorldPos.y + 2f, targetWorldPos.z);
+            }
         }
     }
 
     private void ResetAllElements()
     {
-        // Matikan seluruh child GameObject di dalam TutorPanel
         if (tutorialPanel != null)
         {
             foreach (Transform child in tutorialPanel.transform)
             {
                 child.gameObject.SetActive(false);
             }
+            Image bg = tutorialPanel.GetComponent<Image>();
+            if (bg != null) bg.enabled = true;
         }
 
         if (textindikator != null) textindikator.SetActive(false);
@@ -335,6 +1237,15 @@ public class Day1IntroController : MonoBehaviour
         if (textwaktu != null) textwaktu.SetActive(false);
         if (textkeluartoilet != null) textkeluartoilet.SetActive(false);
         if (textkoin != null) textkoin.SetActive(false);
+        if (textdayprogress != null) textdayprogress.SetActive(false);
+        if (texttersumbat != null) texttersumbat.SetActive(false);
+        if (textshop != null) textshop.SetActive(false);
+        if (textbelipompa != null) textbelipompa.SetActive(false);
+        if (texttutupshop != null) texttutupshop.SetActive(false);
+        if (textstep15 != null) textstep15.SetActive(false);
+        if (textstep16 != null) textstep16.SetActive(false);
+        if (textstep17 != null) textstep17.SetActive(false);
+        if (textstep18 != null) textstep18.SetActive(false);
 
         if (highlightFrame != null) highlightFrame.SetActive(false);
         if (highlightNPC != null) highlightNPC.SetActive(false);
@@ -343,27 +1254,58 @@ public class Day1IntroController : MonoBehaviour
         if (highlightToiletbar != null) highlightToiletbar.SetActive(false);
         if (highlightKeluarToilet != null) highlightKeluarToilet.SetActive(false);
         if (highlightUIKoin != null) highlightUIKoin.SetActive(false);
+        if (highlightDayProgress != null) highlightDayProgress.SetActive(false);
+        if (highlightShop != null) highlightShop.SetActive(false);
+        if (highlightPompa != null) highlightPompa.SetActive(false);
+        if (highlightCloseShop != null) highlightCloseShop.SetActive(false);
+        if (highlightToolsHUD != null) highlightToolsHUD.SetActive(false);
     }
 
-    private void ElevateObject(GameObject obj, int sortingOrder)
+    private void ElevateObject(GameObject obj, int sortingOrder, bool allowInteraction = true)
     {
         if (obj == null) return;
+
+        bool addedCanvas = false;
+        bool addedRaycaster = false;
 
         Canvas canvas = obj.GetComponent<Canvas>();
         if (canvas == null)
         {
             canvas = obj.AddComponent<Canvas>();
+            addedCanvas = true;
         }
 
         GraphicRaycaster raycaster = obj.GetComponent<GraphicRaycaster>();
-        if (raycaster == null)
+        if (allowInteraction && raycaster == null)
         {
-            obj.AddComponent<GraphicRaycaster>();
+            raycaster = obj.AddComponent<GraphicRaycaster>();
+            addedRaycaster = true;
+        }
+        else if (!allowInteraction && raycaster != null)
+        {
+            raycaster.enabled = false;
         }
 
-        elevatedCanvases.Add((canvas, canvas.sortingOrder));
+        elevatedCanvases.Add(new ElevatedCanvasData
+        {
+            canvas = canvas,
+            oldOrder = canvas.sortingOrder,
+            overrideWasOn = canvas.overrideSorting,
+            raycaster = raycaster,
+            addedCanvas = addedCanvas,
+            addedRaycaster = addedRaycaster,
+            ownerObject = obj
+        });
+
+        Canvas.ForceUpdateCanvases();
         canvas.overrideSorting = true;
         canvas.sortingOrder = sortingOrder;
+
+        if (addedCanvas)
+        {
+            canvas.enabled = false;
+            canvas.enabled = true;
+        }
     }
 
     private void ClearElevatedCanvases()
@@ -372,8 +1314,22 @@ public class Day1IntroController : MonoBehaviour
         {
             if (item.canvas != null)
             {
-                item.canvas.overrideSorting = false;
+                item.canvas.overrideSorting = item.overrideWasOn;
                 item.canvas.sortingOrder = item.oldOrder;
+            }
+
+            if (item.addedRaycaster && item.raycaster != null)
+            {
+                DestroyImmediate(item.raycaster);
+            }
+            else if (!item.addedRaycaster && item.raycaster != null)
+            {
+                item.raycaster.enabled = true;
+            }
+
+            if (item.addedCanvas && item.canvas != null)
+            {
+                DestroyImmediate(item.canvas);
             }
         }
         elevatedCanvases.Clear();
@@ -384,14 +1340,35 @@ public class Day1IntroController : MonoBehaviour
         ResetAllElements();
         ClearElevatedCanvases();
 
-        tutorialPanel.SetActive(false);
+        ForceCleanTargetObject(lastUsedToilet);
+        ForceCleanTargetObject(pompaHudUI);
+        ForceCleanTargetObject(pelHudUI);
+        ForceCleanTargetObject(pompaCountHudUI);
+        ForceCleanTargetObject(pelCountHudUI);
+
+        // Aktifkan kembali fungsi klik tombol Shop setelah tutorial selesai
+        SetShopButtonInteractable(true);
+
+        if (ShopPanelUI.Instance != null)
+        {
+            ShopPanelUI.Instance.DeselectAllTools();
+        }
+
+        if (tutorialPanel != null)
+        {
+            Image bg = tutorialPanel.GetComponent<Image>();
+            if (bg != null) bg.enabled = true;
+            tutorialPanel.SetActive(false);
+        }
+
         isTutorialActive = false;
         tutorialStep = 0;
+        isTrialAfterStep8 = false;
         Time.timeScale = 1f;
 
         if (QueueManager.Instance != null)
         {
-            QueueManager.Instance.SelesaiTutorialMode();
+            QueueManager.Instance.StartNormalSpawning();
         }
     }
 }
