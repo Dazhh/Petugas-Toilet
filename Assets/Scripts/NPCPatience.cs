@@ -1,14 +1,14 @@
 using UnityEngine;
-using UnityEngine.UI; 
+using UnityEngine.UI;
 
 public class NPCPatience : MonoBehaviour
 {
     [Header("Pengaturan Waktu")]
-    public float durasiMaksimal = 10f; 
+    public float durasiMaksimal = 10f;
     [SerializeField] private float sisaWaktu;
 
     [Header("UI Visual")]
-    public Slider patienceBar; 
+    public Slider patienceBar;
 
     // Status NPC
     [HideInInspector] public bool sedangDiDrag = false;
@@ -21,7 +21,7 @@ public class NPCPatience : MonoBehaviour
     void Start()
     {
         sisaWaktu = durasiMaksimal;
-        
+
         npcImage = GetComponent<Image>();
         movementScript = GetComponent<NPCMovement>();
 
@@ -42,7 +42,7 @@ public class NPCPatience : MonoBehaviour
 
             if (patienceBar != null)
             {
-                patienceBar.value = sisaWaktu; 
+                patienceBar.value = sisaWaktu;
             }
 
             if (sisaWaktu <= 0)
@@ -70,8 +70,15 @@ public class NPCPatience : MonoBehaviour
 
     private void MarahDanPergi()
     {
+        if (sudahMarah) return;
+
         sudahMarah = true;
         Debug.Log(gameObject.name + " marah!");
+
+        if (Day1CompletedLayer.Instance != null)
+        {
+            Day1CompletedLayer.Instance.CatatGagalAtauBocor();
+        }
 
         if (patienceBar != null)
         {
@@ -80,14 +87,14 @@ public class NPCPatience : MonoBehaviour
 
         if (npcImage != null)
         {
-            npcImage.color = new Color(0.8f, 0f, 0f); 
+            npcImage.color = new Color(0.8f, 0f, 0f);
         }
 
         if (movementScript != null)
         {
-            movementScript.Pergi(); 
+            movementScript.Pergi();
         }
-        
-        Destroy(gameObject, 3f); 
+
+        Destroy(gameObject, 3f);
     }
 }

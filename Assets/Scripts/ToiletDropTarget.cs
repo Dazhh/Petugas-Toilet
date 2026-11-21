@@ -44,6 +44,8 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
 
     private bool IsPompaFeatureEnabled => ShopPanelUI.Instance != null && ShopPanelUI.Instance.IsPompaEnabled;
 
+    private bool IsDayCompleted => Day1CompletedLayer.Instance != null && Day1CompletedLayer.Instance.SudahSelesai;
+
     private void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
@@ -80,6 +82,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     // --- 1. PROSES DROP NPC ---
     public void OnDrop(PointerEventData eventData)
     {
+        if (IsDayCompleted) return;
         if (eventData.pointerDrag == null) return;
 
         if (isOccupied)
@@ -202,6 +205,11 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             }
         }
 
+        if (Day1CompletedLayer.Instance != null)
+        {
+            Day1CompletedLayer.Instance.CatatBerhasilBoker(coinsPaid);
+        }
+
         currentUseCount++;
         isOccupied = false;
 
@@ -264,6 +272,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     // --- 3. MEKANISME KLIK 5 KALI UNTUK TOILET MAMPET (POMPA - NONAKTIF DI DAY 1) ---
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (IsDayCompleted) return;
         if (!IsPompaFeatureEnabled) return;
 
         if (isMampet && !isOccupied)
@@ -296,11 +305,14 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     // --- 4. MEKANISME SWIPE / DRAG UNTUK TOILET KOTOR (PEL) ---
     public void OnBeginDrag(PointerEventData eventData)
     {
+        if (IsDayCompleted) return;
         // Mengunci kepemilikan gesture drag agar tidak diambil alih oleh komponen UI lain
     }
 
     public void OnDrag(PointerEventData eventData)
     {
+        if (IsDayCompleted) return;
+
         if (isDirty && !isMampet && !isOccupied)
         {
             bool isPelReady = ShopPanelUI.Instance != null &&

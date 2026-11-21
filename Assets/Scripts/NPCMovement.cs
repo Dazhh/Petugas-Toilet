@@ -22,6 +22,8 @@ public class NPCMovement : MonoBehaviour
     // PENANDA TUTORIAL: Memastikan tutorial hanya dicek sekali per slot
     private bool hasReachedSlot = false;
 
+    private bool IsDayCompleted => Day1CompletedLayer.Instance != null && Day1CompletedLayer.Instance.SudahSelesai;
+
     private void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
@@ -29,6 +31,9 @@ public class NPCMovement : MonoBehaviour
 
     private void Update()
     {
+        // 0. JIKA DAY 1 SUDAH SELESAI, HENTIKAN PERGERAKAN NPC
+        if (IsDayCompleted) return;
+
         // 1. JIKA SUDAH DISURUH BERHENTI (KOIN DIAMBIL), JANGAN BERGERAK SAMA SEKALI!
         if (isStopped) return;
 
@@ -71,13 +76,15 @@ public class NPCMovement : MonoBehaviour
 
     public void SetTarget(RectTransform slot)
     {
+        if (IsDayCompleted) return;
+
         targetSlot = slot;
         hasReachedSlot = false; // Reset penanda setiap kali diberi slot target baru
     }
 
     public void Pergi()
     {
-        if (isStopped) return;
+        if (IsDayCompleted || isStopped) return;
 
         isLeaving = true;
         targetSlot = null;
@@ -99,6 +106,8 @@ public class NPCMovement : MonoBehaviour
 
     public void KeluarToilet(int rewardAmount)
     {
+        if (IsDayCompleted) return;
+
         // Simpan posisi dunia (World Position) sebelum parent-nya dilepas
         Vector3 currentWorldPos = rectTransform.position;
 
@@ -164,6 +173,8 @@ public class NPCMovement : MonoBehaviour
         float timer = 0f;
         while (timer < 0.5f)
         {
+            if (IsDayCompleted) yield break;
+
             // Pastikan selama jalan ke bawah, dia selalu paling atas di hierarki
             transform.SetAsLastSibling();
 
@@ -171,6 +182,8 @@ public class NPCMovement : MonoBehaviour
             timer += Time.deltaTime;
             yield return null;
         }
+
+        if (IsDayCompleted) yield break;
 
         // Munculkan koin & refresh sekali lagi posisinya di depan
         transform.SetAsLastSibling();
