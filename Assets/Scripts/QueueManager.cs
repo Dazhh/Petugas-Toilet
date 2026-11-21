@@ -13,10 +13,16 @@ public class QueueManager : MonoBehaviour
     [Header("Daftar Prefab NPC")]
     public List<GameObject> npcPrefabs = new List<GameObject>();
 
-    [Header("Pengaturan Auto Spawn")]
+    [Header("Pengaturan Waktu Muncul NPC (Inspector)")]
     [SerializeField] private bool autoSpawnEnabled = true;
+    [Tooltip("Jeda minimal (detik) antar kedatangan NPC saat gameplay normal.")]
     [SerializeField] private float minSpawnInterval = 5f;
-    [SerializeField] private float maxSpawnInterval = 10f;
+    [Tooltip("Jeda maksimal (detik) antar kedatangan NPC saat gameplay normal.")]
+    [SerializeField] private float maxSpawnInterval = 5f;
+    [Tooltip("Jeda waktu (detik) munculnya NPC ke-3 setelah toilet kotor di Step 8.")]
+    [SerializeField] private float delaySpawnSetelahStep8 = 5f;
+    [Tooltip("Jeda waktu (detik) munculnya NPC normal pertama setelah Step 18 selesai.")]
+    [SerializeField] private float delaySpawnSetelahTutorial = 5f;
 
     [Header("Mode Tutorial Day 1")]
     [SerializeField] private bool isTutorialMode = true; // Kunci spawn acak selama mode tutorial aktif
@@ -53,7 +59,10 @@ public class QueueManager : MonoBehaviour
                 yield return null;
             }
 
-            float randomDelay = Random.Range(minSpawnInterval, maxSpawnInterval);
+            float minDelay = Mathf.Max(0.1f, minSpawnInterval);
+            float maxDelay = Mathf.Max(minDelay, maxSpawnInterval);
+            float randomDelay = Random.Range(minDelay, maxDelay);
+
             yield return new WaitForSeconds(randomDelay);
 
             if (isTutorialMode) continue;
@@ -125,37 +134,34 @@ public class QueueManager : MonoBehaviour
         }
     }
 
-    public void SpawnSatuNPCSajaSetelahStep8(float delay = 3f)
+    public void SpawnSatuNPCSajaSetelahStep8(float customDelay = -1f)
     {
-        StartCoroutine(SpawnSatuNPCDelayedRoutine(delay));
+        float delayToUse = customDelay >= 0f ? customDelay : delaySpawnSetelahStep8;
+        StartCoroutine(SpawnSatuNPCDelayedRoutine(delayToUse));
     }
 
     private IEnumerator SpawnSatuNPCDelayedRoutine(float delay)
     {
-        // Kunci mode tutorial tetap aktif agar auto-spawn acak tidak berjalan sendiri
-        isTutorialMode = true; 
+        isTutorialMode = true;
 
-        // Jeda 3 detik sebelum NPC baru di-spawn
         yield return new WaitForSeconds(delay);
 
-        // Spawn 1 NPC ke-3 yang berjalan menuju Slot 1
         SpawnNPC();
     }
 
-    // --- JEDA 2 DETIK SEBELUM SPAWNING NORMAL SETELAH TUTORIAL (STEP 18) SELESAI ---
-    public void StartNormalSpawning(float delay = 2f)
+    // --- SPAWNING NORMAL SETELAH TUTORIAL (STEP 18) SELESAI ---
+    public void StartNormalSpawning(float customDelay = -1f)
     {
-        StartCoroutine(StartNormalSpawningRoutine(delay));
+        float delayToUse = customDelay >= 0f ? customDelay : delaySpawnSetelahTutorial;
+        StartCoroutine(StartNormalSpawningRoutine(delayToUse));
     }
 
     private IEnumerator StartNormalSpawningRoutine(float delay)
     {
-        // Tunggu 2 detik setelah tutorial selesai
         yield return new WaitForSeconds(delay);
 
         isTutorialMode = false;
 
-        // Spawn 1 NPC pertama untuk memulainya jika slot antrean masih ada yang kosong
         if (activeNPCs.Count < queueSlots.Count)
         {
             SpawnNPC();

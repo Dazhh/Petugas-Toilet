@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
-public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandler, IDragHandler
+public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     [Header("UI & Visual Settings")]
     [SerializeField] private Image stallImage;
@@ -38,15 +38,38 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     [SerializeField] private float minDragSpeedThreshold = 5f;
     private float currentSwipeProgress = 0f;
 
+    private RectTransform rectTransform;
+    private Vector2 initialAnchoredPosition;
+    private bool hasSavedInitialPosition = false;
+
+    private bool IsPompaFeatureEnabled => ShopPanelUI.Instance != null && ShopPanelUI.Instance.IsPompaEnabled;
+
     private void Awake()
     {
+        rectTransform = GetComponent<RectTransform>();
+        if (rectTransform != null)
+        {
+            initialAnchoredPosition = rectTransform.anchoredPosition;
+            hasSavedInitialPosition = true;
+        }
+
         if (stallImage == null) stallImage = GetComponent<Image>();
-        if (timerSlider != null) timerSlider.gameObject.SetActive(false);
+
+        if (timerSlider != null)
+        {
+            timerSlider.interactable = false;
+            foreach (Graphic g in timerSlider.GetComponentsInChildren<Graphic>(true))
+            {
+                g.raycastTarget = false;
+            }
+            timerSlider.gameObject.SetActive(false);
+        }
     }
 
     private void Start()
     {
         currentToiletHealth = maxToiletHealth;
+        isMampet = false;
 
         if (stallImage != null && openDoorSprite != null)
         {
@@ -65,7 +88,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             return;
         }
 
-        if (isMampet)
+        if (isMampet && IsPompaFeatureEnabled)
         {
             Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
             return;
@@ -120,7 +143,6 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             canvasGroup.blocksRaycasts = false;
         }
 
-        // PEMICU STEP 4: Lepas overlay Step 3 & panggil Step 4 setelah NPC berhasil masuk bilik
         if (Day1IntroController.Instance != null)
         {
             Day1IntroController.Instance.ResumeBetweenSteps();
@@ -187,10 +209,9 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTrialAfterStep8)
         {
             Day1IntroController.Instance.ConsumeTrialStep8();
-            Day1IntroController.Instance.SetLastUsedToilet(gameObject); // Simpan bilik yang dipilih pemain
-            Day1IntroController.Instance.PrepareStep10();               // Persiapkan penanda untuk Step 10
+            Day1IntroController.Instance.SetLastUsedToilet(gameObject);
+            Day1IntroController.Instance.PrepareStep10();
 
-            // Ubah status toilet yang dituju menjadi KOTOR
             isDirty = true;
             isMampet = false;
             if (stallImage != null && dirtyStallSprite != null)
@@ -202,7 +223,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
 
             if (QueueManager.Instance != null)
             {
-                QueueManager.Instance.SpawnSatuNPCSajaSetelahStep8(3f);
+                QueueManager.Instance.SpawnSatuNPCSajaSetelahStep8();
             }
         }
         else
@@ -211,7 +232,7 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
             currentToiletHealth -= damageToToilet;
             if (currentToiletHealth < 0) currentToiletHealth = 0;
 
-            if (currentToiletHealth <= 0)
+            if (IsPompaFeatureEnabled && currentToiletHealth <= 0)
             {
                 isMampet = true;
                 if (stallImage != null && mampetStallSprite != null)
@@ -220,9 +241,10 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
                 }
                 Debug.LogWarning($"Bilik {gameObject.name} MAMPET! Beli Pompa di Shop & tap 5 kali.");
             }
-            else if (currentUseCount >= useCountToDirty)
+            else if (currentUseCount >= useCountToDirty || (!IsPompaFeatureEnabled && currentToiletHealth <= 0))
             {
                 isDirty = true;
+                isMampet = false;
                 if (stallImage != null && dirtyStallSprite != null)
                 {
                     stallImage.sprite = dirtyStallSprite;
@@ -239,14 +261,16 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         }
     }
 
-    // --- 3. MEKANISME KLIK 5 KALI UNTUK TOILET MAMPET (POMPA) ---
+    // --- 3. MEKANISME KLIK 5 KALI UNTUK TOILET MAMPET (POMPA - NONAKTIF DI DAY 1) ---
     public void OnPointerClick(PointerEventData eventData)
     {
+        if (!IsPompaFeatureEnabled) return;
+
         if (isMampet && !isOccupied)
         {
-            bool isPompaReady = ShopPanelUI.Instance != null && 
-                                ShopPanelUI.Instance.HasPompa() && 
-                                (ShopPanelUI.Instance.IsPompaSelected || (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive && Day1IntroController.Instance.CurrentTutorialStep == 16));
+            bool isPompaReady = ShopPanelUI.Instance != null &&
+                                ShopPanelUI.Instance.HasPompa() &&
+                                ShopPanelUI.Instance.IsPompaSelected;
 
             if (isPompaReady)
             {
@@ -270,12 +294,17 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
     }
 
     // --- 4. MEKANISME SWIPE / DRAG UNTUK TOILET KOTOR (PEL) ---
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        // Mengunci kepemilikan gesture drag agar tidak diambil alih oleh komponen UI lain
+    }
+
     public void OnDrag(PointerEventData eventData)
     {
         if (isDirty && !isMampet && !isOccupied)
         {
-            bool isPelReady = ShopPanelUI.Instance != null && 
-                              ShopPanelUI.Instance.HasPel() && 
+            bool isPelReady = ShopPanelUI.Instance != null &&
+                              ShopPanelUI.Instance.HasPel() &&
                               (ShopPanelUI.Instance.IsPelSelected || (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive && Day1IntroController.Instance.CurrentTutorialStep == 17));
 
             if (isPelReady)
@@ -311,6 +340,11 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         }
     }
 
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        RestorePositionAndVisual();
+    }
+
     // --- 5. FUNGSIONALITAS BERSIHKAN TOTAL ---
     public void CleanStall()
     {
@@ -330,14 +364,55 @@ public class ToiletDropTarget : MonoBehaviour, IDropHandler, IPointerClickHandle
         if (stallImage != null && openDoorSprite != null)
         {
             stallImage.sprite = openDoorSprite;
+            stallImage.raycastTarget = true;
         }
 
-        // Pemicu otomatis dari Step 17 ke Step 18 saat toilet selesai dibersihkan
+        RestorePositionAndVisual();
+        StartCoroutine(RefreshVisualNextFrameRoutine());
+
+        if (Day1IntroController.Instance != null && Day1IntroController.Instance.CurrentTutorialStep == 17)
+        {
+            StartCoroutine(NotifyTutorialCleanedNextFrameRoutine());
+        }
+
+        Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan dan siap digunakan kembali!");
+    }
+
+    private void RestorePositionAndVisual()
+    {
+        if (hasSavedInitialPosition && rectTransform != null)
+        {
+            rectTransform.anchoredPosition = initialAnchoredPosition;
+            rectTransform.localScale = Vector3.one;
+        }
+
+        if (stallImage != null)
+        {
+            stallImage.raycastTarget = true;
+        }
+    }
+
+    private IEnumerator RefreshVisualNextFrameRoutine()
+    {
+        yield return null;
+
+        RestorePositionAndVisual();
+
+        if (stallImage != null && openDoorSprite != null && !isDirty && !isMampet && !isOccupied)
+        {
+            stallImage.sprite = openDoorSprite;
+            stallImage.enabled = false;
+            stallImage.enabled = true;
+        }
+    }
+
+    private IEnumerator NotifyTutorialCleanedNextFrameRoutine()
+    {
+        yield return null;
+
         if (Day1IntroController.Instance != null && Day1IntroController.Instance.CurrentTutorialStep == 17)
         {
             Day1IntroController.Instance.OnToiletCleanedInTutorial();
         }
-
-        Debug.Log($"Bilik {gameObject.name} berhasil dibersihkan dan siap digunakan kembali!");
     }
 }

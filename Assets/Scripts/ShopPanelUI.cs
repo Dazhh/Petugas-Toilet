@@ -8,6 +8,10 @@ public class ShopPanelUI : MonoBehaviour
 {
     public static ShopPanelUI Instance { get; private set; }
 
+    [Header("Pengaturan Fitur Day 1")]
+    [Tooltip("Matikan centang ini di Day 1 agar tombol HUD Pompa disembunyikan dan fitur pompa dimatikan.")]
+    [SerializeField] private bool enablePompaFeature = false;
+
     [Header("UI RectTransform Panel Shop")]
     [SerializeField] private RectTransform shopPanelRect;
 
@@ -68,12 +72,13 @@ public class ShopPanelUI : MonoBehaviour
     private Dictionary<Graphic, Color> pompaOriginalColors = new Dictionary<Graphic, Color>();
     private Dictionary<Graphic, Color> pelOriginalColors = new Dictionary<Graphic, Color>();
 
+    public bool IsPompaEnabled => enablePompaFeature;
     public Button BuyPompaButton => buyPompaButton;
     public Button BuyPelButton => buyPelButton;
     public GameObject HudPompaCountObject => hudPompaCountText != null ? hudPompaCountText.gameObject : null;
     public GameObject HudPelCountObject => hudPelCountText != null ? hudPelCountText.gameObject : null;
 
-    public bool IsPompaSelected => isPompaSelected;
+    public bool IsPompaSelected => enablePompaFeature && isPompaSelected;
     public bool IsPelSelected => isPelSelected;
 
     private void Awake()
@@ -99,9 +104,22 @@ public class ShopPanelUI : MonoBehaviour
 
         if (pompaHudObject != null)
         {
-            pompaHudObject.SetActive(true);
-            CacheHudOriginalColors(pompaHudObject, pompaOriginalColors);
-            SetupHudButton(pompaHudObject, OnPompaHudClicked);
+            pompaHudObject.SetActive(enablePompaFeature);
+            if (enablePompaFeature)
+            {
+                CacheHudOriginalColors(pompaHudObject, pompaOriginalColors);
+                SetupHudButton(pompaHudObject, OnPompaHudClicked);
+            }
+        }
+
+        if (hudPompaCountText != null)
+        {
+            hudPompaCountText.gameObject.SetActive(enablePompaFeature);
+        }
+
+        if (buyPompaButton != null)
+        {
+            buyPompaButton.interactable = enablePompaFeature;
         }
 
         if (pelHudObject != null)
@@ -111,8 +129,11 @@ public class ShopPanelUI : MonoBehaviour
             SetupHudButton(pelHudObject, OnPelHudClicked);
         }
 
-        if (hudPompaCountText != null) hudPompaCountText.gameObject.SetActive(true);
-        if (hudPelCountText != null) hudPelCountText.gameObject.SetActive(true);
+        if (hudPelCountText != null)
+        {
+            hudPelCountText.gameObject.SetActive(true);
+            hudPelCountText.raycastTarget = false;
+        }
 
         if (shopToggleButton != null)
         {
@@ -134,10 +155,20 @@ public class ShopPanelUI : MonoBehaviour
     {
         if (hudObj == null) return;
 
+        foreach (Graphic g in hudObj.GetComponentsInChildren<Graphic>(true))
+        {
+            if (g != null) g.raycastTarget = true;
+        }
+
         Button btn = hudObj.GetComponent<Button>();
         if (btn == null)
         {
             btn = hudObj.AddComponent<Button>();
+        }
+
+        if (btn.targetGraphic == null)
+        {
+            btn.targetGraphic = hudObj.GetComponentInChildren<Graphic>(true);
         }
 
         btn.transition = Selectable.Transition.None;
@@ -187,6 +218,8 @@ public class ShopPanelUI : MonoBehaviour
     // --- KLIK TOMBOL HUD POMPA ---
     public void OnPompaHudClicked()
     {
+        if (!enablePompaFeature) return;
+
         if (jumlahPompa <= 0)
         {
             Debug.LogWarning("[HUD] Stok Pompa kosong!");
@@ -251,6 +284,10 @@ public class ShopPanelUI : MonoBehaviour
         {
             target.transform.SetParent(gameplayArea, true);
         }
+
+        Vector3 localPos = target.transform.localPosition;
+        localPos.z = 0f;
+        target.transform.localPosition = localPos;
 
         if (target.transform.parent == gameplayArea)
         {
@@ -350,6 +387,8 @@ public class ShopPanelUI : MonoBehaviour
 
     public void OnBuyPompaClicked()
     {
+        if (!enablePompaFeature) return;
+
         if (CoinManager.Instance == null)
         {
             Debug.LogError("[SHOP] CoinManager Instance tidak ditemukan di Scene!");
@@ -394,7 +433,7 @@ public class ShopPanelUI : MonoBehaviour
     }
 
     public bool HasPel() => jumlahPel > 0;
-    public bool HasPompa() => jumlahPompa > 0;
+    public bool HasPompa() => enablePompaFeature && jumlahPompa > 0;
 
     public void UsePel()
     {
@@ -410,6 +449,8 @@ public class ShopPanelUI : MonoBehaviour
 
     public void UsePompa()
     {
+        if (!enablePompaFeature) return;
+
         if (jumlahPompa > 0)
         {
             jumlahPompa--;

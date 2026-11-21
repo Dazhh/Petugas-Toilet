@@ -26,7 +26,7 @@ public class Day1IntroController : MonoBehaviour
     [SerializeField] private GameObject texttutupshop;
     [SerializeField] private GameObject textstep15;        // Step 15: "Lihat item pel bertambah 1"
     [SerializeField] private GameObject textstep16;        // Step 16: "Klik pel untuk menggunakannya"
-    [SerializeField] private GameObject textstep17;        // Step 17: "Usap pada toilet yang bocor..."
+    [SerializeField] private GameObject textstep17;        // Step 17: "Usap pada toilet yang kotor..."
     [SerializeField] private GameObject textstep18;        // Step 18: "Toilet sudah dibersihkan"
 
     [Header("Manual Highlight Frames (Sesuai Hierarchy)")]
@@ -54,6 +54,8 @@ public class Day1IntroController : MonoBehaviour
 
     [Header("Settings & Tuning Text Step 10 - 18")]
     [SerializeField] private float delayBeforeShow = 0.2f;
+    [Tooltip("Jeda waktu (detik) sebelum memunculkan NPC kedua setelah Step 6/7 selesai.")]
+    [SerializeField] private float delaySpawnSecondNPC = 5f;
     [Tooltip("Batas maksimal jarak geser (piksel) yang masih dianggap sebagai klik/tap murni.")]
     [SerializeField] private float maxClickDragThreshold = 30f;
     [Tooltip("Jarak tinggi celah teks (piksel UI) di atas bingkai highlight toilet.")]
@@ -88,12 +90,12 @@ public class Day1IntroController : MonoBehaviour
         public int oldOrder;
         public bool overrideWasOn;
         public GraphicRaycaster raycaster;
-        public bool addedCanvas;
-        public bool addedRaycaster;
         public GameObject ownerObject;
     }
 
     private List<ElevatedCanvasData> elevatedCanvases = new List<ElevatedCanvasData>();
+    private List<GraphicRaycaster> spawnedRaycasters = new List<GraphicRaycaster>();
+    private List<Canvas> spawnedCanvases = new List<Canvas>();
 
     public bool IsTutorialActive => isTutorialActive;
     public int CurrentTutorialStep => tutorialStep;
@@ -131,13 +133,11 @@ public class Day1IntroController : MonoBehaviour
         ResolveHudReferences();
         EnsureHudBehindOverlays();
 
-        // Kunci klik tombol Shop tanpa merubah warna hijau tombol (tanpa pudar/hitam)
         SetShopButtonInteractable(false);
 
         StartCoroutine(PlayDay1Intro());
     }
 
-    // Mengunci/membuka fitur klik tombol Shop tanpa merubah warna visual tombol
     private void SetShopButtonInteractable(bool canClick)
     {
         if (shopButtonUI != null)
@@ -146,7 +146,7 @@ public class Day1IntroController : MonoBehaviour
             if (btn != null)
             {
                 btn.enabled = canClick;
-                btn.interactable = true; // Tetap true agar Unity tidak menerapkan Disabled Tint (hitam)
+                btn.interactable = true;
             }
         }
 
@@ -183,6 +183,23 @@ public class Day1IntroController : MonoBehaviour
         if (pelHudUI == null) pelHudUI = GameObject.Find("PelHUD");
         if (pompaCountHudUI == null) pompaCountHudUI = GameObject.Find("PompaHUDCountText");
         if (pelCountHudUI == null) pelCountHudUI = GameObject.Find("PelHUDCountText");
+
+        NormalizeZPosition(pompaHudUI);
+        NormalizeZPosition(pelHudUI);
+        NormalizeZPosition(pompaCountHudUI);
+        NormalizeZPosition(pelCountHudUI);
+    }
+
+    private void NormalizeZPosition(GameObject target)
+    {
+        if (target == null) return;
+
+        Vector3 localPos = target.transform.localPosition;
+        if (!Mathf.Approximately(localPos.z, 0f))
+        {
+            localPos.z = 0f;
+            target.transform.localPosition = localPos;
+        }
     }
 
     private void EnsureHudBehindOverlays()
@@ -196,6 +213,8 @@ public class Day1IntroController : MonoBehaviour
     private void SetObjectBehindOverlays(GameObject target)
     {
         if (target == null) return;
+
+        NormalizeZPosition(target);
 
         Transform overlayParent = day1Panel != null
             ? day1Panel.transform.parent
@@ -344,6 +363,13 @@ public class Day1IntroController : MonoBehaviour
         {
             tutorialStep = 2;
             ResetAllElements();
+            ClearElevatedCanvases();
+
+            if (tutorialPanel != null)
+            {
+                tutorialPanel.SetActive(true);
+                ElevateObject(tutorialPanel, 90);
+            }
 
             if (textdragndrop != null) textdragndrop.SetActive(true);
 
@@ -361,6 +387,13 @@ public class Day1IntroController : MonoBehaviour
         {
             tutorialStep = 3;
             ResetAllElements();
+            ClearElevatedCanvases();
+
+            if (tutorialPanel != null)
+            {
+                tutorialPanel.SetActive(true);
+                ElevateObject(tutorialPanel, 90);
+            }
 
             if (textdragndrop != null) textdragndrop.SetActive(true);
 
@@ -553,7 +586,7 @@ public class Day1IntroController : MonoBehaviour
     {
         ResumeBetweenSteps();
 
-        yield return new WaitForSeconds(3f);
+        yield return new WaitForSeconds(delaySpawnSecondNPC);
 
         isWaitingForSecondNPC = true;
 
@@ -680,14 +713,11 @@ public class Day1IntroController : MonoBehaviour
         ResetAllElements();
         ClearElevatedCanvases();
 
-        ForceCleanTargetObject(currentNPC);
-        ForceCleanTargetObject(lastUsedToilet);
         currentNPC = null;
         currentPatienceBar = null;
 
         isWaitingForShopOpen = true;
 
-        // Buka penguncian klik tombol Shop saat memasuki Step 12
         SetShopButtonInteractable(true);
 
         if (shopButtonUI == null && ShopPanelUI.Instance != null && ShopPanelUI.Instance.shopToggleButton != null)
@@ -878,7 +908,6 @@ public class Day1IntroController : MonoBehaviour
     {
         ResetAllElements();
         ClearElevatedCanvases();
-        ForceCleanTargetObject(lastUsedToilet);
         ResolveHudReferences();
 
         if (tutorialPanel != null)
@@ -902,6 +931,7 @@ public class Day1IntroController : MonoBehaviour
         if (pelCountHudUI != null)
         {
             pelCountHudUI.SetActive(true);
+            SetGraphicsRaycastTarget(pelCountHudUI, false);
             ElevateObject(pelCountHudUI, 101, false);
         }
 
@@ -941,6 +971,7 @@ public class Day1IntroController : MonoBehaviour
         if (pelCountHudUI != null)
         {
             pelCountHudUI.SetActive(true);
+            SetGraphicsRaycastTarget(pelCountHudUI, false);
             ElevateObject(pelCountHudUI, 101, false);
         }
 
@@ -1001,6 +1032,7 @@ public class Day1IntroController : MonoBehaviour
         if (pelCountHudUI != null)
         {
             pelCountHudUI.SetActive(true);
+            SetGraphicsRaycastTarget(pelCountHudUI, false);
             ElevateObject(pelCountHudUI, 101, false);
         }
 
@@ -1024,14 +1056,10 @@ public class Day1IntroController : MonoBehaviour
 
     private IEnumerator Step18ToiletCleanedRoutine()
     {
+        yield return null;
+
         ResetAllElements();
         ClearElevatedCanvases();
-
-        ForceCleanTargetObject(lastUsedToilet);
-        ForceCleanTargetObject(pompaHudUI);
-        ForceCleanTargetObject(pelHudUI);
-        ForceCleanTargetObject(pompaCountHudUI);
-        ForceCleanTargetObject(pelCountHudUI);
 
         if (ShopPanelUI.Instance != null)
         {
@@ -1143,15 +1171,14 @@ public class Day1IntroController : MonoBehaviour
         return null;
     }
 
-    private void ForceCleanTargetObject(GameObject target)
+    private void SetGraphicsRaycastTarget(GameObject target, bool state)
     {
         if (target == null) return;
 
-        GraphicRaycaster raycaster = target.GetComponent<GraphicRaycaster>();
-        if (raycaster != null) DestroyImmediate(raycaster);
-
-        Canvas canvas = target.GetComponent<Canvas>();
-        if (canvas != null) DestroyImmediate(canvas);
+        foreach (Graphic g in target.GetComponentsInChildren<Graphic>(true))
+        {
+            if (g != null) g.raycastTarget = state;
+        }
     }
 
     private void SetTutorialTextContent(GameObject targetTextObj, string content)
@@ -1265,23 +1292,35 @@ public class Day1IntroController : MonoBehaviour
     {
         if (obj == null) return;
 
-        bool addedCanvas = false;
-        bool addedRaycaster = false;
+        NormalizeZPosition(obj);
 
         Canvas canvas = obj.GetComponent<Canvas>();
         if (canvas == null)
         {
             canvas = obj.AddComponent<Canvas>();
-            addedCanvas = true;
+            spawnedCanvases.Add(canvas);
         }
 
         GraphicRaycaster raycaster = obj.GetComponent<GraphicRaycaster>();
-        if (allowInteraction && raycaster == null)
+        if (allowInteraction)
         {
-            raycaster = obj.AddComponent<GraphicRaycaster>();
-            addedRaycaster = true;
+            if (raycaster == null)
+            {
+                raycaster = obj.AddComponent<GraphicRaycaster>();
+                spawnedRaycasters.Add(raycaster);
+            }
+            raycaster.enabled = true;
+
+            Button btn = obj.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.enabled = true;
+                btn.interactable = true;
+            }
+
+            SetGraphicsRaycastTarget(obj, true);
         }
-        else if (!allowInteraction && raycaster != null)
+        else if (raycaster != null)
         {
             raycaster.enabled = false;
         }
@@ -1292,61 +1331,65 @@ public class Day1IntroController : MonoBehaviour
             oldOrder = canvas.sortingOrder,
             overrideWasOn = canvas.overrideSorting,
             raycaster = raycaster,
-            addedCanvas = addedCanvas,
-            addedRaycaster = addedRaycaster,
             ownerObject = obj
         });
 
         Canvas.ForceUpdateCanvases();
         canvas.overrideSorting = true;
         canvas.sortingOrder = sortingOrder;
-
-        if (addedCanvas)
-        {
-            canvas.enabled = false;
-            canvas.enabled = true;
-        }
     }
 
     private void ClearElevatedCanvases()
     {
-        foreach (var item in elevatedCanvases)
+        for (int i = elevatedCanvases.Count - 1; i >= 0; i--)
         {
+            var item = elevatedCanvases[i];
             if (item.canvas != null)
             {
                 item.canvas.overrideSorting = item.overrideWasOn;
                 item.canvas.sortingOrder = item.oldOrder;
             }
-
-            if (item.addedRaycaster && item.raycaster != null)
+            if (item.raycaster != null)
             {
-                DestroyImmediate(item.raycaster);
-            }
-            else if (!item.addedRaycaster && item.raycaster != null)
-            {
+                // Tetap aktifkan GraphicRaycaster agar objek dengan sub-Canvas tetap merespons OnDrop/OnClick saat kembali ke gameplay normal
                 item.raycaster.enabled = true;
             }
-
-            if (item.addedCanvas && item.canvas != null)
+            if (item.ownerObject != null)
             {
-                DestroyImmediate(item.canvas);
+                NormalizeZPosition(item.ownerObject);
             }
         }
         elevatedCanvases.Clear();
     }
 
+    private void CleanupSpawnedTutorialComponents()
+    {
+        ClearElevatedCanvases();
+
+        for (int i = spawnedRaycasters.Count - 1; i >= 0; i--)
+        {
+            if (spawnedRaycasters[i] != null)
+            {
+                Destroy(spawnedRaycasters[i]);
+            }
+        }
+        spawnedRaycasters.Clear();
+
+        for (int i = spawnedCanvases.Count - 1; i >= 0; i--)
+        {
+            if (spawnedCanvases[i] != null)
+            {
+                Destroy(spawnedCanvases[i]);
+            }
+        }
+        spawnedCanvases.Clear();
+    }
+
     private void EndFullTutorial()
     {
         ResetAllElements();
-        ClearElevatedCanvases();
+        CleanupSpawnedTutorialComponents();
 
-        ForceCleanTargetObject(lastUsedToilet);
-        ForceCleanTargetObject(pompaHudUI);
-        ForceCleanTargetObject(pelHudUI);
-        ForceCleanTargetObject(pompaCountHudUI);
-        ForceCleanTargetObject(pelCountHudUI);
-
-        // Aktifkan kembali fungsi klik tombol Shop setelah tutorial selesai
         SetShopButtonInteractable(true);
 
         if (ShopPanelUI.Instance != null)
