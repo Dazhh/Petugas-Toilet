@@ -1107,8 +1107,7 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 232478619}
+  m_Children: []
   m_Father: {fileID: 1485434581}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.25}
@@ -3056,7 +3055,7 @@ MonoBehaviour:
     m_DisabledTrigger: Disabled
   m_Interactable: 0
   m_TargetGraphic: {fileID: 0}
-  m_FillRect: {fileID: 232478619}
+  m_FillRect: {fileID: 0}
   m_HandleRect: {fileID: 0}
   m_Direction: 0
   m_MinValue: 0
@@ -3328,6 +3327,7 @@ RectTransform:
   - {fileID: 1115537208}
   - {fileID: 1679495575}
   - {fileID: 1465175320}
+  - {fileID: 1471162557}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4002,7 +4002,7 @@ PrefabInstance:
       objectReference: {fileID: 1465175318}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: slideDuration
-      value: 0.9
+      value: 0.35
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: zoomedCamSize
@@ -4039,6 +4039,10 @@ PrefabInstance:
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: zoomedGameAreaPos.y
       value: -100
+      objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: shiftedGameAreaPos.y
+      value: 400
       objectReference: {fileID: 0}
     - target: {fileID: 7070292976493244285, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_Name
