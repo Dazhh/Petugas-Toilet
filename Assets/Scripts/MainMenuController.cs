@@ -6,7 +6,7 @@ public class MainMenuController : MonoBehaviour
     public void PlayGame()
     {
         // Pastikan nama string di dalam kurung sama persis dengan nama scene tujuan Anda
-        SceneManager.LoadScene("GameScene");
+        SceneManager.LoadScene("Day1");
     }
 
     public void QuitGame()

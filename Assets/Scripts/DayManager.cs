@@ -7,7 +7,7 @@ public class DayManager : MonoBehaviour
     public static DayManager Instance;
 
     [Header("Pengaturan Durasi Hari")]
-    [Tooltip("Durasi 1 hari dalam detik (misal: 60 = 1 menit)")]
+    [Tooltip("Durasi 1 hari dalam detik (misal: 60 = 1 menit, 180 = 3 menit)")]
     [SerializeField] private float dayDurationInSeconds = 60f;
     private float currentDayTimer = 0f;
 
@@ -87,6 +87,12 @@ public class DayManager : MonoBehaviour
         if (QueueManager.Instance != null)
         {
             QueueManager.Instance.SetAutoSpawn(false);
+        }
+
+        // Tampilkan layer summary & pause game saat hari selesai
+        if (Day1CompletedLayer.Instance != null)
+        {
+            Day1CompletedLayer.Instance.TampilkanDay1Completed();
         }
     }
 

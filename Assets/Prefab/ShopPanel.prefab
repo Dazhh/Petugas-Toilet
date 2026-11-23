@@ -1026,14 +1026,22 @@ MonoBehaviour:
   shopPanelRect: {fileID: 7505255298097461887}
   peekPosition: {x: 0, y: -250}
   shownPosition: {x: 0, y: 250}
+  gameplayArea: {fileID: 0}
+  normalGameAreaPos: {x: 0, y: 0}
+  shiftedGameAreaPos: {x: 0, y: 500}
   slideDuration: 0.7
+  shopToggleButton: {fileID: 0}
+  tabToolsBtn: {fileID: 0}
+  tabToiletBtn: {fileID: 0}
+  tabFasilitasBtn: {fileID: 0}
   hargaPompa: 30
   hargaPel: 50
-  pompaCountText: {fileID: 0}
-  pelCountText: {fileID: 0}
   buyPompaButton: {fileID: 2407994733618697622}
   buyPelButton: {fileID: 6104875952775019183}
-  toggleShopButton: {fileID: 1043240299576215087}
+  pompaCountText: {fileID: 0}
+  pelCountText: {fileID: 0}
+  jumlahPompa: 0
+  jumlahPel: 0
 --- !u!1 &7202643958782873294
 GameObject:
   m_ObjectHideFlags: 0
