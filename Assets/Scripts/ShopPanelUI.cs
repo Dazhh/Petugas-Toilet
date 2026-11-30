@@ -4,6 +4,18 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
+[System.Serializable]
+public class ShopItemData
+{
+    public string itemName;
+    public int price;
+    public Sprite itemIcon;
+    public Color itemColor = Color.white;
+    
+    [Header("Sprite / Gambar untuk Indikator Harga (Opsional)")]
+    public Sprite priceImageSprite;
+}
+
 public class ShopPanelUI : MonoBehaviour
 {
     public static ShopPanelUI Instance { get; private set; }
@@ -35,7 +47,18 @@ public class ShopPanelUI : MonoBehaviour
     [SerializeField] private Button tabToiletBtn;
     [SerializeField] private Button tabFasilitasBtn;
 
-    [Header("Harga Item")]
+    [Header("Referensi UI Slot Item 1 & 2 di Shop")]
+    [SerializeField] private Image item1Image;
+    [SerializeField] private Image item1PriceImage;
+    [SerializeField] private Image item2Image;
+    [SerializeField] private Image item2PriceImage;
+
+    [Header("Data Kategori Shop Items")]
+    [SerializeField] private ShopItemData[] toolsItems;
+    [SerializeField] private ShopItemData[] toiletItems;
+    [SerializeField] private ShopItemData[] fasilitasItems;
+
+    [Header("Harga Item (Default)")]
     public int hargaPompa = 30;
     public int hargaPel = 50;
 
@@ -149,6 +172,7 @@ public class ShopPanelUI : MonoBehaviour
         if (buyPelButton != null) buyPelButton.onClick.AddListener(OnBuyPelClicked);
 
         UpdateItemUI();
+        OnCategoryClicked("Tools");
     }
 
     private void SetupHudButton(GameObject hudObj, UnityEngine.Events.UnityAction onClickAction)
@@ -215,7 +239,6 @@ public class ShopPanelUI : MonoBehaviour
         }
     }
 
-    // --- KLIK TOMBOL HUD POMPA ---
     public void OnPompaHudClicked()
     {
         if (!enablePompaFeature) return;
@@ -236,7 +259,6 @@ public class ShopPanelUI : MonoBehaviour
         }
     }
 
-    // --- KLIK TOMBOL HUD PEL ---
     public void OnPelHudClicked()
     {
         if (jumlahPel <= 0)
@@ -318,6 +340,64 @@ public class ShopPanelUI : MonoBehaviour
     private void OnCategoryClicked(string categoryName)
     {
         Debug.Log("[SHOP] Kategori dipilih: " + categoryName);
+
+        if (categoryName == "Tools")
+        {
+            UpdateShopDisplay(toolsItems);
+        }
+        else if (categoryName == "Toilet")
+        {
+            UpdateShopDisplay(toiletItems);
+        }
+        else if (categoryName == "Fasilitas")
+        {
+            UpdateShopDisplay(fasilitasItems);
+        }
+    }
+
+    private void UpdateShopDisplay(ShopItemData[] items)
+    {
+        if (items == null || items.Length < 2)
+        {
+            Debug.LogWarning("Data item pada kategori ini kurang dari 2 atau belum diatur!");
+            return;
+        }
+
+        if (item1Image != null)
+        {
+            if (items[0].itemIcon != null) item1Image.sprite = items[0].itemIcon;
+            item1Image.color = items[0].itemColor;
+        }
+        if (item1PriceImage != null)
+        {
+            if (items[0].priceImageSprite != null)
+            {
+                item1PriceImage.gameObject.SetActive(true);
+                item1PriceImage.sprite = items[0].priceImageSprite;
+            }
+            else
+            {
+                item1PriceImage.gameObject.SetActive(false);
+            }
+        }
+
+        if (item2Image != null)
+        {
+            if (items[1].itemIcon != null) item2Image.sprite = items[1].itemIcon;
+            item2Image.color = items[1].itemColor;
+        }
+        if (item2PriceImage != null)
+        {
+            if (items[1].priceImageSprite != null)
+            {
+                item2PriceImage.gameObject.SetActive(true);
+                item2PriceImage.sprite = items[1].priceImageSprite;
+            }
+            else
+            {
+                item2PriceImage.gameObject.SetActive(false);
+            }
+        }
     }
 
     public void ToggleShop()
