@@ -2465,7 +2465,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c6d7e81f1f0b3f4c97d0d64a242f28d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayManager
-  dayDurationInSeconds: 60
+  dayDurationInSeconds: 180
   dayProgressBar: {fileID: 870205160}
   dayText: {fileID: 128117873}
 --- !u!4 &465160159
@@ -3927,7 +3927,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &785905750
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5659,7 +5659,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 78.10004, y: -54.799988}
+  m_AnchoredPosition: {x: 78.10004, y: -54.80005}
   m_SizeDelta: {x: 253.97, y: 71.49}
   m_Pivot: {x: 1, y: 1}
 --- !u!1 &1123681859
