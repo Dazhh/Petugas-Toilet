@@ -23,7 +23,7 @@ public class CoinManager : MonoBehaviour
         }
     }
 
-public bool DeductCoins(int amount)
+    public bool DeductCoins(int amount)
     {
         // Cek apakah koin cukup
         if (currentCoins >= amount)
@@ -55,7 +55,7 @@ public bool DeductCoins(int amount)
     {
         if (coinText != null)
         {
-            coinText.text = $"Coins: {currentCoins}";
+            coinText.text = $": {currentCoins}";
         }
     }
 
