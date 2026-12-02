@@ -632,7 +632,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Toilet
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1010,8 +1010,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 9141255624928373456, guid: cf3a0e750896bf54981bc951e2954fc0, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -1976,8 +1976,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: -7461808183581228281, guid: ea005c143bd813d4fb576b5c889e0e48, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2051,7 +2051,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Fasilitas
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -2922,8 +2922,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: -8042247381112695047, guid: 782874d0f89516d468f44f524689500a, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -3295,64 +3295,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7cca0b3b917f7d3418d7e64b0a287641, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopTabManager
-  item1Image: {fileID: 0}
-  item1PriceText: {fileID: 0}
-  item1BuyButton: {fileID: 0}
-  item2Image: {fileID: 0}
-  item2PriceText: {fileID: 0}
-  item2BuyButton: {fileID: 0}
-  toolsItems:
-  - itemName: Alat 1
-    price: 100
-    itemIcon: {fileID: 0}
-    itemColor:
-      r: 0.9811321
-      g: 0
-      b: 0
-      a: 0
-  - itemName: Alat 2
-    price: 200
-    itemIcon: {fileID: 0}
-    itemColor:
-      r: 0
-      g: 0.07236767
-      b: 1
-      a: 0
-  toiletItems:
-  - itemName: 
-    price: 0
-    itemIcon: {fileID: 0}
-    itemColor:
-      r: 0
-      g: 0
-      b: 0
-      a: 0
-  - itemName: 
-    price: 0
-    itemIcon: {fileID: 0}
-    itemColor:
-      r: 0
-      g: 0
-      b: 0
-      a: 0
-  fasilitasItems:
-  - itemName: 
-    price: 0
-    itemIcon: {fileID: 0}
-    itemColor:
-      r: 0
-      g: 0
-      b: 0
-      a: 0
-  - itemName: 
-    price: 0
-    itemIcon: {fileID: 0}
-    itemColor:
-      r: 0
-      g: 0
-      b: 0
-      a: 0
-  activeCategory: Tools
 --- !u!1 &1618185320
 GameObject:
   m_ObjectHideFlags: 0
@@ -3792,7 +3734,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Tools
+  m_text: 
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4489,9 +4431,17 @@ PrefabInstance:
       value: 80
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: toolsItems.Array.data[0].itemIcon
+      value: 
+      objectReference: {fileID: -5603803822816017939, guid: 4500b9d6dc5f99c4cba8f005ad8b11f2, type: 3}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toolsItems.Array.data[0].itemName
       value: tools
       objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: toolsItems.Array.data[1].itemIcon
+      value: 
+      objectReference: {fileID: 981770196420434015, guid: 26e75cbc37b095c4ba762e5975fb2f3a, type: 3}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toolsItems.Array.data[1].itemName
       value: tools
@@ -4505,9 +4455,17 @@ PrefabInstance:
       value: 90
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: toiletItems.Array.data[0].itemIcon
+      value: 
+      objectReference: {fileID: 336953806067610045, guid: 86225ec75013d25468c5c5c2b3c6dfae, type: 3}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[0].itemName
       value: toilet
       objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: toiletItems.Array.data[1].itemIcon
+      value: 
+      objectReference: {fileID: 5977193496865535866, guid: 94a58a80fcb247445ab6ca43c0dfabab, type: 3}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[1].itemName
       value: toilet
@@ -4534,20 +4492,28 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toolsItems.Array.data[1].itemColor.b
-      value: 0
+      value: 0.8805031
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toolsItems.Array.data[1].itemColor.g
-      value: 0.90133435
+      value: 0.8805031
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toolsItems.Array.data[1].itemColor.r
-      value: 1
+      value: 0.8805031
       objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: fasilitasItems.Array.data[0].itemIcon
+      value: 
+      objectReference: {fileID: -7312898663333237110, guid: 4df876844d87d5a4baaeb4056b5a1867, type: 3}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[0].itemName
       value: fasilitas
       objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: fasilitasItems.Array.data[1].itemIcon
+      value: 
+      objectReference: {fileID: 7021289427795147172, guid: b98cc1dbb6813314aa4a99835fa33069, type: 3}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[1].itemName
       value: fasilitas
@@ -4558,7 +4524,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[0].itemColor.b
-      value: 0.12199044
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[0].itemColor.g
@@ -4566,7 +4532,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[0].itemColor.r
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[1].itemColor.a
@@ -4574,7 +4540,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[1].itemColor.b
-      value: 0.7432759
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[1].itemColor.g
@@ -4582,7 +4548,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: toiletItems.Array.data[1].itemColor.r
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[0].itemColor.a
@@ -4594,11 +4560,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[0].itemColor.g
-      value: 0.6230023
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[0].itemColor.r
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[1].itemColor.a
@@ -4606,15 +4572,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[1].itemColor.b
-      value: 1
+      value: 0.9308176
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[1].itemColor.g
-      value: 0
+      value: 0.9308176
       objectReference: {fileID: 0}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: fasilitasItems.Array.data[1].itemColor.r
-      value: 0.061683655
+      value: 0.9308176
       objectReference: {fileID: 0}
     - target: {fileID: 5461728940118795183, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
@@ -4643,6 +4609,10 @@ PrefabInstance:
     - target: {fileID: 5461728940118795183, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 5958084547145297320, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_text
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 7070292976493244285, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_Name
@@ -4740,6 +4710,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7849584057517172924, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Type
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7849584057517172924, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -409132148697544598, guid: ca8df3c2236713145a1e4d2991074589, type: 3}
     - target: {fileID: 8280321434460091878, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: -700
@@ -4755,6 +4733,10 @@ PrefabInstance:
     - target: {fileID: 8692336345431081075, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -4.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 9209732302345979304, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_text
+      value: 
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
