@@ -4282,6 +4282,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1662266075}
     m_Modifications:
+    - target: {fileID: 160266498363582899, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 991582147720786768, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
       value: 1
@@ -4310,6 +4314,30 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
+    - target: {fileID: 2337664751158377856, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 2660100309714868847, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Type
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2660100309714868847, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 4565925443998485224, guid: dcd46c8458b04904b9b163808c2293a8, type: 3}
+    - target: {fileID: 2660100309714868847, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Color.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310598243019517714, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Type
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3310598243019517714, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 4565925443998485224, guid: dcd46c8458b04904b9b163808c2293a8, type: 3}
     - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: hargaPel
       value: 1
@@ -4582,6 +4610,10 @@ PrefabInstance:
       propertyPath: fasilitasItems.Array.data[1].itemColor.r
       value: 0.9308176
       objectReference: {fileID: 0}
+    - target: {fileID: 3501684087466570889, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: toolsItems.Array.data[1].priceImageSprite
+      value: 
+      objectReference: {fileID: -1425024717528854259, guid: 224545751dd2b584ebeba800837bc1fc, type: 3}
     - target: {fileID: 5461728940118795183, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
       value: 1
@@ -4617,6 +4649,30 @@ PrefabInstance:
     - target: {fileID: 7070292976493244285, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_Name
       value: ShopPanel
+      objectReference: {fileID: 0}
+    - target: {fileID: 7122418648180128484, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Type
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7122418648180128484, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -1425024717528854259, guid: 224545751dd2b584ebeba800837bc1fc, type: 3}
+    - target: {fileID: 7122418648180128484, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Color.a
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7122418648180128484, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Color.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7122418648180128484, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Color.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7122418648180128484, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
+      propertyPath: m_Color.r
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7505255298097461887, guid: 3530915480149d248850e1ed1c95cfaf, type: 3}
       propertyPath: m_Pivot.x
