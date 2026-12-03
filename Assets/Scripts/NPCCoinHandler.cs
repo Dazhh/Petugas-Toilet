@@ -133,8 +133,12 @@ public class NPCCoinHandler : MonoBehaviour, IPointerClickHandler
             movement.HentikanPergerakan();
         }
 
-        // 4. NOTIFIKASI TUTORIAL DAY 1 (Panggil Step 6 ketika koin di-klik pada Step 5)
-        if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive)
+        // 4. NOTIFIKASI TUTORIAL DAY 2 & DAY 1 (Panggil Step 6 ketika koin di-klik pada Step 5)
+        if (Day2IntroController.Instance != null && Day2IntroController.Instance.IsTutorialActive)
+        {
+            Day2IntroController.Instance.OnCoinCollectedInTutorial();
+        }
+        else if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive)
         {
             Day1IntroController.Instance.OnCoinCollectedInTutorial();
         }

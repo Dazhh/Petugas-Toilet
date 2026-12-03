@@ -196,7 +196,11 @@ public class NPCMovement : MonoBehaviour
         // -------------------------------------------------------------------------
         // PENAMBAHAN FITUR: Pemicu Tutorial Step 5 setelah NPC keluar dari toilet
         // -------------------------------------------------------------------------
-        if (Day1IntroController.Instance != null)
+        if (Day2IntroController.Instance != null)
+        {
+            Day2IntroController.Instance.TriggerCoinTutorial(gameObject);
+        }
+        else if (Day1IntroController.Instance != null)
         {
             Day1IntroController.Instance.TriggerCoinTutorial(gameObject);
         }

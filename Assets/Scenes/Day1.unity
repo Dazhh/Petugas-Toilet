@@ -2027,7 +2027,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Day1CompletedLayer
   winLayerObject: {fileID: 632087642}
   useOwnTimer: 0
-  dayDuration: 180
+  dayDuration: 60
   dayProgressBar: {fileID: 0}
   pauseWhenComplete: 1
   pauseTimerDuringTutorial: 0

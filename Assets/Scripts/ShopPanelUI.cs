@@ -8,8 +8,8 @@ public class ShopPanelUI : MonoBehaviour
 {
     public static ShopPanelUI Instance { get; private set; }
 
-    [Header("Pengaturan Fitur Day 1")]
-    [Tooltip("Matikan centang ini di Day 1 agar tombol HUD Pompa disembunyikan dan fitur pompa dimatikan.")]
+    [Header("Pengaturan Fitur Day 1 / Day 2")]
+    [Tooltip("Centang di Day 2 agar tombol HUD Pompa dan Buy Pompa aktif; matikan di Day 1.")]
     [SerializeField] private bool enablePompaFeature = false;
 
     [Header("UI RectTransform Panel Shop")]
@@ -88,6 +88,11 @@ public class ShopPanelUI : MonoBehaviour
 
     private void Start()
     {
+        if (Day2IntroController.Instance != null)
+        {
+            enablePompaFeature = true;
+        }
+
         if (shopPanelRect == null) shopPanelRect = GetComponent<RectTransform>();
         if (shopPanelRect != null) shopPanelRect.anchoredPosition = peekPosition;
 
@@ -115,6 +120,7 @@ public class ShopPanelUI : MonoBehaviour
         if (hudPompaCountText != null)
         {
             hudPompaCountText.gameObject.SetActive(enablePompaFeature);
+            hudPompaCountText.raycastTarget = false;
         }
 
         if (buyPompaButton != null)
@@ -124,14 +130,19 @@ public class ShopPanelUI : MonoBehaviour
 
         if (pelHudObject != null)
         {
-            pelHudObject.SetActive(true);
-            CacheHudOriginalColors(pelHudObject, pelOriginalColors);
-            SetupHudButton(pelHudObject, OnPelHudClicked);
+            bool showPelInDay2 = Day2IntroController.Instance != null ? false : true;
+            pelHudObject.SetActive(showPelInDay2);
+            if (showPelInDay2)
+            {
+                CacheHudOriginalColors(pelHudObject, pelOriginalColors);
+                SetupHudButton(pelHudObject, OnPelHudClicked);
+            }
         }
 
         if (hudPelCountText != null)
         {
-            hudPelCountText.gameObject.SetActive(true);
+            bool showPelCountInDay2 = Day2IntroController.Instance != null ? false : true;
+            hudPelCountText.gameObject.SetActive(showPelCountInDay2);
             hudPelCountText.raycastTarget = false;
         }
 
@@ -215,7 +226,6 @@ public class ShopPanelUI : MonoBehaviour
         }
     }
 
-    // --- KLIK TOMBOL HUD POMPA ---
     public void OnPompaHudClicked()
     {
         if (!enablePompaFeature) return;
@@ -223,6 +233,17 @@ public class ShopPanelUI : MonoBehaviour
         if (jumlahPompa <= 0)
         {
             Debug.LogWarning("[HUD] Stok Pompa kosong!");
+            return;
+        }
+
+        if (TutorialFlow.IsTutorialActive && TutorialFlow.CurrentTutorialStep == 16)
+        {
+            isPompaSelected = true;
+            isPelSelected = false;
+            SetHudFaded(pompaOriginalColors, true);
+            SetHudFaded(pelOriginalColors, false);
+
+            TutorialFlow.OnToolHudClickedInTutorial(true);
             return;
         }
 
@@ -236,7 +257,6 @@ public class ShopPanelUI : MonoBehaviour
         }
     }
 
-    // --- KLIK TOMBOL HUD PEL ---
     public void OnPelHudClicked()
     {
         if (jumlahPel <= 0)
@@ -245,16 +265,14 @@ public class ShopPanelUI : MonoBehaviour
             return;
         }
 
-        if (Day1IntroController.Instance != null &&
-            Day1IntroController.Instance.IsTutorialActive &&
-            Day1IntroController.Instance.CurrentTutorialStep == 16)
+        if (TutorialFlow.IsTutorialActive && TutorialFlow.CurrentTutorialStep == 16)
         {
             isPelSelected = true;
             isPompaSelected = false;
             SetHudFaded(pelOriginalColors, true);
             SetHudFaded(pompaOriginalColors, false);
 
-            Day1IntroController.Instance.OnPelHudClickedInTutorial();
+            TutorialFlow.OnToolHudClickedInTutorial(false);
             return;
         }
 
@@ -297,7 +315,7 @@ public class ShopPanelUI : MonoBehaviour
 
     private void Update()
     {
-        if (Day1IntroController.Instance != null && Day1IntroController.Instance.IsTutorialActive)
+        if (TutorialFlow.IsTutorialActive)
             return;
 
         if (Input.GetKeyDown(KeyCode.K))
@@ -324,16 +342,13 @@ public class ShopPanelUI : MonoBehaviour
     {
         isOpen = !isOpen;
 
-        if (Day1IntroController.Instance != null)
+        if (isOpen)
         {
-            if (isOpen)
-            {
-                Day1IntroController.Instance.OnShopOpeningStartedInTutorial();
-            }
-            else
-            {
-                Day1IntroController.Instance.OnShopClosingStartedInTutorial();
-            }
+            TutorialFlow.OnShopOpeningStartedInTutorial();
+        }
+        else
+        {
+            TutorialFlow.OnShopClosingStartedInTutorial();
         }
 
         Vector2 targetShopPos = isOpen ? shownPosition : peekPosition;
@@ -372,16 +387,13 @@ public class ShopPanelUI : MonoBehaviour
         if (shopPanelRect != null) shopPanelRect.anchoredPosition = targetShopPos;
         if (gameplayArea != null) gameplayArea.anchoredPosition = targetGameAreaPos;
 
-        if (Day1IntroController.Instance != null)
+        if (isOpen)
         {
-            if (isOpen)
-            {
-                Day1IntroController.Instance.OnShopFullyOpenedInTutorial();
-            }
-            else
-            {
-                Day1IntroController.Instance.OnShopFullyClosedInTutorial();
-            }
+            TutorialFlow.OnShopFullyOpenedInTutorial();
+        }
+        else
+        {
+            TutorialFlow.OnShopFullyClosedInTutorial();
         }
     }
 
@@ -400,6 +412,8 @@ public class ShopPanelUI : MonoBehaviour
             jumlahPompa++;
             UpdateItemUI();
             Debug.Log("[SHOP] Berhasil beli Pompa! Stok Pompa: " + jumlahPompa);
+
+            TutorialFlow.OnBuyItemInTutorial(true);
         }
         else
         {
@@ -421,10 +435,7 @@ public class ShopPanelUI : MonoBehaviour
             UpdateItemUI();
             Debug.Log("[SHOP] Berhasil beli Kain Pel! Stok Pel: " + jumlahPel);
 
-            if (Day1IntroController.Instance != null)
-            {
-                Day1IntroController.Instance.OnPelBoughtInTutorial();
-            }
+            TutorialFlow.OnBuyItemInTutorial(false);
         }
         else
         {

@@ -15,6 +15,21 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
 
     private bool IsDayCompleted => Day1CompletedLayer.Instance != null && Day1CompletedLayer.Instance.SudahSelesai;
 
+    private bool CanDragByTutorial()
+    {
+        if (Day2IntroController.Instance != null && Day2IntroController.Instance.IsTutorialActive)
+        {
+            return Day2IntroController.Instance.CanDragNPC;
+        }
+
+        if (Day1IntroController.Instance != null)
+        {
+            return Day1IntroController.Instance.CanDragNPC;
+        }
+
+        return true;
+    }
+
     private void Awake()
     {
         rectTransform = GetComponent<RectTransform>();
@@ -29,9 +44,7 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     {
         if (!enabled) return;
         if (IsDayCompleted) return;
-
-        // PENGAMAN TUTORIAL: Cegah NPC diseret jika tutorial aktif dan BUKAN Step 3
-        if (Day1IntroController.Instance != null && !Day1IntroController.Instance.CanDragNPC) return;
+        if (!CanDragByTutorial()) return;
 
         if (movementScript != null) movementScript.isBeingDragged = true;
         if (patienceScript != null) patienceScript.SetStatusDrag(true);
@@ -47,20 +60,22 @@ public class NPCDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandler, IE
     {
         if (!enabled) return;
         if (IsDayCompleted) return;
+        if (!CanDragByTutorial()) return;
 
-        // PENGAMAN TUTORIAL: Abaikan pergerakan drag jika CanDragNPC bernilai false
-        if (Day1IntroController.Instance != null && !Day1IntroController.Instance.CanDragNPC) return;
-
-        rectTransform.anchoredPosition += eventData.delta / parentCanvas.scaleFactor;
+        if (parentCanvas != null)
+        {
+            rectTransform.anchoredPosition += eventData.delta / parentCanvas.scaleFactor;
+        }
+        else
+        {
+            rectTransform.anchoredPosition += eventData.delta;
+        }
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
         if (!enabled) return;
         if (IsDayCompleted) return;
-
-        // PENGAMAN TUTORIAL: Abaikan pelepasan drag jika CanDragNPC bernilai false
-        if (Day1IntroController.Instance != null && !Day1IntroController.Instance.CanDragNPC) return;
 
         canvasGroup.blocksRaycasts = true;
         canvasGroup.alpha = 1.0f;

@@ -24,16 +24,13 @@ public class QueueManager : MonoBehaviour
     [Tooltip("Jeda waktu (detik) munculnya NPC normal pertama setelah Step 18 selesai.")]
     [SerializeField] private float delaySpawnSetelahTutorial = 5f;
 
-    [Header("Mode Tutorial Day 1")]
+    [Header("Mode Tutorial Day 1 / Day 2")]
     [SerializeField] private bool isTutorialMode = true; // Kunci spawn acak selama mode tutorial aktif
 
     [Header("Setup Antrean")]
     public List<RectTransform> queueSlots = new List<RectTransform>();
 
-    [Header("Tutorial Day 1 Reference")]
-    [SerializeField] private Day1IntroController day1IntroController;
-    private bool hasTriggeredDay1Tutorial = false;
-
+    private bool hasTriggeredDayTutorial = false;
     private List<GameObject> activeNPCs = new List<GameObject>();
 
     private void Awake()
@@ -53,7 +50,6 @@ public class QueueManager : MonoBehaviour
     {
         while (autoSpawnEnabled)
         {
-            // TAHAN AUTO SPAWN SELAMA MODE TUTORIAL / UJI COBA AKTIF
             while (isTutorialMode)
             {
                 yield return null;
@@ -119,18 +115,18 @@ public class QueueManager : MonoBehaviour
 
     public void TriggerTutorialIfFirstNPC(GameObject npc)
     {
-        if (!hasTriggeredDay1Tutorial && day1IntroController != null)
+        if (!hasTriggeredDayTutorial)
         {
-            hasTriggeredDay1Tutorial = true;
-            day1IntroController.ShowPatienceBarTutorial(npc);
+            hasTriggeredDayTutorial = true;
+            TutorialFlow.ShowPatienceBarTutorial(npc);
         }
-        else if (day1IntroController != null)
+        else
         {
             // Pemicu Step 8 saat NPC kedua sampai di slot antrean
-            day1IntroController.TriggerDayProgressTutorialIfReady();
+            TutorialFlow.TriggerDayProgressTutorialIfReady();
 
             // Pemicu Step 10 saat NPC ke-3 sampai di Slot 1 antrean
-            day1IntroController.TriggerStep10TutorialIfReady();
+            TutorialFlow.TriggerStep10TutorialIfReady();
         }
     }
 
@@ -149,7 +145,6 @@ public class QueueManager : MonoBehaviour
         SpawnNPC();
     }
 
-    // --- SPAWNING NORMAL SETELAH TUTORIAL (STEP 18) SELESAI ---
     public void StartNormalSpawning(float customDelay = -1f)
     {
         float delayToUse = customDelay >= 0f ? customDelay : delaySpawnSetelahTutorial;
